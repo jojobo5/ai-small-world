@@ -64,7 +64,9 @@ let lastLv=level(),tool=null;
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)}
 function updateUI(){
   const e=env(),l=level();
-  $('bells').textContent=S.bells;
+  const bel=$('bells');
+  if(updateUI._b!==undefined&&updateUI._b!==S.bells){const pill=bel.parentElement;pill.classList.remove('pop');void pill.offsetWidth;pill.classList.add('pop')}
+  updateUI._b=S.bells;bel.textContent=S.bells;
   $('lvl').textContent='Lv.'+l;
   $('nm').textContent=S.name+' · '+LN[l-1];
   const lo=LV[l-1],hi=LV[l]??LV[LV.length-1]+1;
@@ -182,6 +184,7 @@ function quiz(){
         st.streak=0;b.classList.add('no');box.children[q.ans].classList.add('ok');
         msg=`再想想～正确答案：${q.right}\n${q.exp}`;
       }
+      fb.classList.toggle('ok',i===q.ans);fb.classList.toggle('no',i!==q.ans);
       fb.textContent=msg;fb.style.whiteSpace='pre-line';fb.hidden=false;acts.hidden=false;
       save();updateUI();
     }},o);
