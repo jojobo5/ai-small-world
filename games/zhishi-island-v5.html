@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>知识小岛 v5</title><meta name="theme-color" content="#79c9a8">
+<style>
+:root{
+  /* layout: one phone-width column — clock bar, square island, dock */
+  --bg:#e6f4ef;--bg2:#c4ead9;--panel:#ffffff;--ink:#23403a;--muted:#5b7870;--line:#cde2da;
+  --accent:#e8743b;--accent2:#f2a03d;--accent-ink:#ffffff;--good:#2a9560;--bad:#cf4558;--chip:#d6efe4;
+  --shadow:0 10px 28px rgba(31,84,68,.16),0 2px 6px rgba(31,84,68,.10);
+  --shadow-sm:0 4px 14px rgba(31,84,68,.13),0 1px 3px rgba(31,84,68,.10);
+  /* system fonts only — fully offline, no webfont download */
+  --font-d:'Yuanti SC','PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif;
+  --font-b:'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f2023;--bg2:#081417;--panel:#17302f;--ink:#e6f3ef;--muted:#9bb8b1;--line:#2a4a47;--accent:#f08a52;--accent2:#f5b04c;--chip:#1f423d;color-scheme:dark;
+  --shadow:0 10px 28px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.35);--shadow-sm:0 4px 14px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{
+  --bg:#0f2023;--bg2:#081417;--panel:#17302f;--ink:#e6f3ef;--muted:#9bb8b1;--line:#2a4a47;--accent:#f08a52;--accent2:#f5b04c;--chip:#1f423d;color-scheme:dark;
+  --shadow:0 10px 28px rgba(0,0,0,.45),0 2px 6px rgba(0,0,0,.35);--shadow-sm:0 4px 14px rgba(0,0,0,.4)}
+*{box-sizing:border-box}
+body{color:var(--ink);font-family:var(--font-b);min-height:100dvh;
+  background:
+    radial-gradient(560px 380px at 12% -6%,color-mix(in srgb,var(--accent2) 22%,transparent),transparent 62%),
+    radial-gradient(620px 460px at 105% 8%,color-mix(in srgb,var(--good) 20%,transparent),transparent 60%),
+    radial-gradient(520px 520px at 50% 115%,color-mix(in srgb,#4bb7e0 18%,transparent),transparent 62%),
+    linear-gradient(180deg,var(--bg),var(--bg2));
+  background-attachment:fixed;
+  padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:11px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.when{display:flex;align-items:center;gap:10px;min-width:0}
+.chip{font-family:var(--font-d);background:linear-gradient(135deg,color-mix(in srgb,var(--chip) 55%,#ffffff),var(--chip));
+  border:1.5px solid color-mix(in srgb,var(--good) 28%,var(--line));border-radius:999px;padding:4px 13px;font-size:1rem;white-space:nowrap;box-shadow:var(--shadow-sm)}
+.when b{display:block;font-size:.8rem;font-weight:500;color:var(--muted)}
+#clock{font-size:1.3rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02em;text-shadow:0 1px 0 color-mix(in srgb,var(--panel) 70%,transparent)}
+.bells{font-family:var(--font-d);background:linear-gradient(160deg,#fff6cf,#ffd970 58%,#f7bd45);color:#7a4d00;
+  border:2px solid #eebd55;border-radius:16px;padding:5px 13px;font-size:1.1rem;white-space:nowrap;
+  box-shadow:0 6px 16px rgba(217,164,32,.35),inset 0 1px 0 rgba(255,255,255,.85)}
+.bells span{font-variant-numeric:tabular-nums;color:#a35400;margin-right:2px}
+.bells.pop{animation:bellsPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bellsPop{0%{transform:scale(1)}40%{transform:scale(1.14) rotate(-1.5deg)}100%{transform:scale(1)}}
+.stage{position:relative;min-height:300px;aspect-ratio:1/1;width:100%;border-radius:26px;overflow:hidden;border:3px solid color-mix(in srgb,#ffffff 65%,var(--line));
+  background:linear-gradient(180deg,#6fcdf0,#2f9fd4);touch-action:manipulation;
+  box-shadow:var(--shadow),0 18px 40px rgba(35,120,165,.28);outline:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+#fallback{position:absolute;inset:0;z-index:0;pointer-events:none}
+#markers{position:absolute;inset:0;z-index:2;pointer-events:none}
+.mk{position:absolute;transform:translate(-50%,-72%);font-size:clamp(26px,8.5vw,44px);line-height:1;filter:drop-shadow(0 2px 0 #fff) drop-shadow(0 3px 4px rgba(0,0,0,.45));animation:mkpop .45s ease}
+.mk small{display:block;text-align:center;font-size:11px;font-weight:800;color:#173b2a;background:rgba(255,255,255,.92);border-radius:999px;padding:1px 6px;margin-top:1px}
+@keyframes mkpop{0%{transform:translate(-50%,-72%) scale(.2)}60%{transform:translate(-50%,-85%) scale(1.25)}100%{transform:translate(-50%,-72%) scale(1)}}
+#c{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;touch-action:manipulation}canvas{display:block}
+#toast{z-index:2;position:absolute;left:50%;top:12px;transform:translate(-50%,-14px) scale(.94);background:rgba(18,38,34,.88);color:#fff;
+  padding:8px 16px;border-radius:999px;font-size:.92rem;opacity:0;transition:.28s cubic-bezier(.2,1.4,.4,1);pointer-events:none;white-space:nowrap;
+  box-shadow:0 8px 22px rgba(0,0,0,.3);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+#toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
+.status{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.status .nm{font-family:var(--font-d);font-size:1.18rem;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lvl{font-family:var(--font-d);background:linear-gradient(135deg,var(--chip),color-mix(in srgb,var(--good) 26%,var(--chip)));
+  border:1.5px solid color-mix(in srgb,var(--good) 30%,var(--line));border-radius:999px;padding:2px 10px;box-shadow:var(--shadow-sm)}
+.bar{width:96px;height:11px;border-radius:99px;background:color-mix(in srgb,var(--line) 75%,var(--panel));overflow:hidden;
+  box-shadow:inset 0 2px 4px rgba(31,84,68,.22);border:1px solid color-mix(in srgb,var(--line) 80%,transparent)}
+.bar i{display:block;height:100%;width:0;border-radius:99px;transition:width .5s cubic-bezier(.2,1.2,.4,1);
+  background:repeating-linear-gradient(115deg,rgba(255,255,255,.28) 0 8px,transparent 8px 16px),linear-gradient(90deg,var(--good),#7ed957);
+  background-size:200% 100%,100% 100%;animation:barShine 2.6s linear infinite}
+@keyframes barShine{to{background-position:-64px 0,0 0}}
+.tool{display:flex;justify-content:space-between;align-items:center;gap:10px;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--chip) 60%,#ffffff),var(--chip));
+  border:1.5px solid color-mix(in srgb,var(--good) 26%,var(--line));border-radius:14px;padding:8px 13px;font-size:.9rem;
+  box-shadow:var(--shadow-sm);animation:slideDown .3s ease both}
+.tool[hidden]{display:none}
+.tool button{color:var(--accent);font-weight:700;background:var(--panel);border-radius:999px;padding:3px 13px;box-shadow:var(--shadow-sm);transition:transform .15s}
+.tool button:active{transform:scale(.94)}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.dock{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;padding:9px;border-radius:22px;
+  background:color-mix(in srgb,var(--panel) 72%,transparent);border:1.5px solid color-mix(in srgb,var(--line) 75%,transparent);
+  box-shadow:var(--shadow);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.dock button{background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 88%,#ffffff),var(--panel));
+  border:2px solid var(--line);border-radius:16px;padding:11px 4px;font-family:var(--font-d);font-size:1.05rem;min-height:50px;
+  box-shadow:0 3px 0 color-mix(in srgb,var(--line) 85%,#9db8ae),var(--shadow-sm);
+  transition:transform .15s,box-shadow .15s,border-color .15s}
+.dock button:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.dock button.main{background:linear-gradient(150deg,var(--accent2),var(--accent) 62%,#d95f2a);border-color:color-mix(in srgb,var(--accent) 70%,#ffffff);
+  color:var(--accent-ink);text-shadow:0 1px 2px rgba(120,50,10,.35);
+  box-shadow:0 3px 0 #b04e20,0 10px 22px rgba(232,116,59,.42);animation:mainGlow 2.8s ease-in-out infinite}
+@keyframes mainGlow{0%,100%{box-shadow:0 3px 0 #b04e20,0 8px 18px rgba(232,116,59,.34)}50%{box-shadow:0 3px 0 #b04e20,0 12px 26px rgba(232,116,59,.55)}}
+.dock button:active{transform:translateY(2px) scale(.98);box-shadow:0 1px 0 color-mix(in srgb,var(--line) 85%,#9db8ae)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#sheet{position:fixed;inset:0;background:rgba(10,25,22,.52);display:flex;align-items:flex-end;justify-content:center;z-index:20;
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);animation:sheetIn .25s ease both}
+#sheet[hidden]{display:none}
+@keyframes sheetIn{from{opacity:0}to{opacity:1}}
+.card{width:100%;max-width:520px;max-height:88dvh;overflow:auto;border-radius:26px 26px 0 0;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 92%,var(--chip)),var(--panel) 130px);
+  border-top:2px solid color-mix(in srgb,#ffffff 55%,var(--line));
+  box-shadow:0 -14px 44px rgba(8,30,26,.35);
+  padding:12px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  animation:cardUp .34s cubic-bezier(.2,1.25,.35,1) both}
+.card::before{content:"";display:block;width:46px;height:5px;border-radius:99px;margin:0 auto 12px;
+  background:color-mix(in srgb,var(--muted) 42%,transparent)}
+@keyframes cardUp{from{opacity:0;transform:translateY(46px)}to{opacity:1;transform:none}}
+.card h2{font-family:var(--font-d);font-weight:400;font-size:1.45rem;margin:0 0 4px}
+.card .sub{color:var(--muted);font-size:.85rem;margin:0 0 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pill{border:2px solid var(--line);border-radius:999px;padding:4px 13px;font-size:.88rem;background:var(--panel);
+  box-shadow:var(--shadow-sm);transition:transform .15s,background .15s,color .15s,border-color .15s}
+.pill:hover{transform:translateY(-1px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+.pill:active{transform:scale(.95)}
+.pill.on{background:linear-gradient(140deg,color-mix(in srgb,var(--ink) 82%,var(--good)),var(--ink));color:var(--bg);border-color:var(--ink)}
+.q{font-size:1.22rem;line-height:1.55;margin:6px 0 14px;font-weight:500;
+  background:color-mix(in srgb,var(--chip) 46%,var(--panel));border:1.5px dashed color-mix(in srgb,var(--good) 32%,var(--line));
+  border-radius:16px;padding:13px 15px;box-shadow:inset 0 1px 0 color-mix(in srgb,#ffffff 55%,transparent)}
+.tag{display:inline-block;font-size:.78rem;padding:2px 11px;border-radius:999px;color:#fff;margin-right:7px;vertical-align:2px;
+  box-shadow:0 3px 8px rgba(31,84,68,.25);text-shadow:0 1px 1px rgba(0,0,0,.18)}
+.opts{display:grid;gap:10px;counter-reset:opt}
+.opt{counter-increment:opt;position:relative;text-align:left;border:2px solid var(--line);border-radius:16px;
+  padding:13px 15px 13px 54px;font-size:1.05rem;min-height:52px;line-height:1.4;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 90%,#ffffff),var(--panel));
+  box-shadow:0 3px 0 color-mix(in srgb,var(--line) 85%,#9db8ae),var(--shadow-sm);
+  transition:transform .15s,border-color .15s,box-shadow .15s,background .2s;animation:optIn .35s ease both}
+.opt:nth-child(2){animation-delay:.05s}.opt:nth-child(3){animation-delay:.1s}.opt:nth-child(4){animation-delay:.15s}
+@keyframes optIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+.opt::before{content:counter(opt,upper-alpha);position:absolute;left:12px;top:50%;transform:translateY(-50%);
+  width:29px;height:29px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.92rem;
+  background:var(--chip);color:var(--muted);border:1.5px solid color-mix(in srgb,var(--good) 24%,var(--line));transition:background .2s,color .2s}
+.opt:hover{transform:translateX(3px);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));
+  box-shadow:0 3px 0 color-mix(in srgb,var(--accent) 40%,var(--line)),0 8px 18px rgba(232,116,59,.18)}
+.opt:hover::before{background:color-mix(in srgb,var(--accent) 18%,var(--chip));color:var(--accent)}
+.opt:active{transform:scale(.985)}
+.opt.ok{border-color:var(--good);background:linear-gradient(160deg,color-mix(in srgb,var(--good) 24%,var(--panel)),color-mix(in srgb,var(--good) 12%,var(--panel)));
+  box-shadow:0 3px 0 color-mix(in srgb,var(--good) 55%,#ffffff),0 10px 22px rgba(42,149,96,.28);animation:optPop .45s cubic-bezier(.2,1.7,.4,1) both}
+.opt.ok::before{content:"✓";background:var(--good);color:#fff;border-color:var(--good)}
+.opt.no{border-color:var(--bad);background:linear-gradient(160deg,color-mix(in srgb,var(--bad) 20%,var(--panel)),color-mix(in srgb,var(--bad) 10%,var(--panel)));
+  box-shadow:0 3px 0 color-mix(in srgb,var(--bad) 50%,#ffffff),0 10px 22px rgba(207,69,88,.24);animation:optShake .4s ease both}
+.opt.no::before{content:"✕";background:var(--bad);color:#fff;border-color:var(--bad)}
+@keyframes optPop{0%{transform:scale(1)}40%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes optShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}55%{transform:translateX(5px)}80%{transform:translateX(-2px)}}
+.opts.done .opt{pointer-events:none}
+.opts.done .opt:not(.ok):not(.no){opacity:.55}
+.fb{margin:13px 0;padding:11px 14px;border-radius:14px;background:var(--chip);font-size:.95rem;line-height:1.55;
+  border:1.5px solid color-mix(in srgb,var(--good) 22%,var(--line));box-shadow:var(--shadow-sm);animation:slideDown .3s ease both}
+.fb.ok{background:linear-gradient(150deg,color-mix(in srgb,var(--good) 22%,var(--panel)),color-mix(in srgb,var(--good) 10%,var(--panel)));border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.fb.no{background:linear-gradient(150deg,color-mix(in srgb,var(--bad) 16%,var(--panel)),color-mix(in srgb,var(--bad) 8%,var(--panel)));border-color:color-mix(in srgb,var(--bad) 42%,var(--line))}
+.acts{display:flex;gap:9px}
+.acts button,.btn{flex:1;color:var(--accent-ink);border-radius:15px;padding:12px;font-family:var(--font-d);font-size:1.06rem;min-height:48px;
+  background:linear-gradient(150deg,var(--accent2),var(--accent) 62%,#d95f2a);text-shadow:0 1px 2px rgba(120,50,10,.3);
+  box-shadow:0 3px 0 #b04e20,0 9px 20px rgba(232,116,59,.36);transition:transform .15s,box-shadow .15s}
+.acts button:hover,.btn:hover{transform:translateY(-2px)}
+.acts button:active,.btn:active{transform:translateY(2px) scale(.985);box-shadow:0 1px 0 #b04e20}
+.acts .alt,.btn.alt{background:linear-gradient(180deg,color-mix(in srgb,var(--chip) 55%,#ffffff),var(--chip));color:var(--ink);text-shadow:none;
+  box-shadow:0 3px 0 color-mix(in srgb,var(--good) 26%,var(--line)),var(--shadow-sm)}
+.shop{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.it{border:2px solid var(--line);border-radius:18px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:2px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 90%,#ffffff),var(--panel));box-shadow:var(--shadow-sm);
+  transition:transform .16s,border-color .16s,box-shadow .16s}
+.it:hover{transform:translateY(-3px);border-color:color-mix(in srgb,var(--accent) 50%,var(--line));box-shadow:var(--shadow)}
+.it:active{transform:scale(.98)}
+.it canvas{width:100%;aspect-ratio:1/1;border-radius:12px;background:linear-gradient(180deg,#a5dd7d,#79c856);margin-bottom:5px;
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 4px 10px rgba(63,143,58,.25)}
+.it b{font-family:var(--font-d);font-weight:400;font-size:1.06rem}
+.it small{color:var(--muted)}
+.it[disabled]{opacity:.48;filter:saturate(.55)}
+.it[disabled]:hover{transform:none;box-shadow:var(--shadow-sm)}
+label.f{display:block;font-size:.88rem;color:var(--muted);margin:11px 0 4px}
+input[type=text],select{width:100%;font:inherit;padding:10px 12px;border-radius:13px;border:2px solid var(--line);
+  background:var(--bg);color:var(--ink);box-shadow:inset 0 2px 5px rgba(31,84,68,.08);transition:border-color .15s,box-shadow .15s}
+input[type=text]:focus,select:focus{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 18%,transparent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:8px 0 12px;text-align:center}
+.stats div{background:linear-gradient(160deg,color-mix(in srgb,var(--chip) 55%,#ffffff),var(--chip));
+  border:1.5px solid color-mix(in srgb,var(--good) 20%,var(--line));border-radius:15px;padding:9px 4px;box-shadow:var(--shadow-sm)}
+.stats b{display:block;font-family:var(--font-d);font-weight:400;font-size:1.35rem}
+.stats span{font-size:.75rem;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+</style></head><body>
+<main class="app">
+  <header class="top">
+    <div class="when">
+      <span class="chip" id="season">春天</span>
+      <div><b id="date"></b><span id="clock">--:--</span></div>
+    </div>
+    <div class="bells">🔔<span id="bells">0</span>铃钱</div>
+  </header>
+
+  <section class="stage">
+    <svg id="fallback" viewBox="0 0 660 660" width="100%" height="100%" style="position:absolute;inset:0;display:block" aria-label="知识小岛画面">
+<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd4f2"/><stop offset="1" stop-color="#2f9fd4"/></linearGradient></defs>
+<rect width="660" height="660" fill="url(#sea)"/>
+<g fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round">
+<path d="M40 120q30-18 60 0t60 0"/><path d="M470 90q30-18 60 0t60 0"/><path d="M60 560q30-18 60 0t60 0"/><path d="M450 580q30-18 60 0t60 0"/></g>
+<ellipse cx="330" cy="350" rx="215" ry="185" fill="#f4df9e"/>
+<ellipse cx="330" cy="335" rx="195" ry="168" fill="#8fd45e"/>
+<g stroke="#6fbb45" stroke-width="3"><path d="M200 220v230M265 195v280M330 185v300M395 195v280M460 220v230M165 270h330M150 335h360M165 400h330M200 460h260"/></g>
+<g><rect x="285" y="285" width="90" height="75" rx="8" fill="#fff6e3"/><path d="M270 292 330 238l60 54z" fill="#e8743b"/><rect x="318" y="318" width="26" height="42" rx="5" fill="#8a5a34"/><rect x="296" y="302" width="18" height="18" fill="#aee3f5"/><rect x="350" y="302" width="18" height="18" fill="#aee3f5"/></g>
+<g><circle cx="225" cy="270" r="34" fill="#3f9e4d"/><rect x="219" y="292" width="12" height="30" fill="#8a5a34"/><circle cx="445" cy="285" r="28" fill="#57b368"/><rect x="440" y="304" width="10" height="26" fill="#8a5a34"/></g>
+<g fill="#ff8fb3"><circle cx="240" cy="420" r="9"/><circle cx="420" cy="430" r="9"/><circle cx="330" cy="470" r="9"/></g>
+<g><circle cx="330" cy="405" r="17" fill="#ffd9b0"/><path d="M313 402a17 17 0 0 1 34 0z" fill="#5a3a24"/><rect x="315" y="420" width="30" height="34" rx="9" fill="#ef6f5a"/></g>
+<text x="330" y="630" text-anchor="middle" font-size="24" fill="#ffffff" font-family="sans-serif">知识小岛</text>
+</svg>
+    <canvas id="c" width="660" height="660" aria-label="你的小岛" style="background:transparent"></canvas>
+    <div id="markers" aria-hidden="true"></div>
+    <div id="toast" role="status"></div>
+  </section>
+
+  <div class="status">
+    <span class="nm" id="nm"></span>
+    <span id="lvl">Lv.1</span>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+
+  <div class="tool" id="tool" hidden><span id="toolTxt"></span><button id="toolDone">完成</button></div>
+
+  <nav class="dock">
+    <button class="main" id="bQuiz">📝 答题</button>
+    <button id="bShop">🛒 商店</button>
+    <button id="bExp">🌱 开垦</button>
+    <button id="bMore">✨ 更多</button>
+  </nav>
+</main>
+
+<div id="sheet" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+
+<script>
+/* 题库：[科目, 年级, 题目, 正确答案, [三个错误选项], 解析]；数学题由 genMath 按年级随机生成 */
+window.SUBJECTS={
+  yu:{n:'语文',c:'#c2503f'},ma:{n:'数学',c:'#2f7fc1'},en:{n:'英语',c:'#8a5cc2'},
+  sc:{n:'科学',c:'#2a9560'},mo:{n:'品德与法治',c:'#c98a1b'},ar:{n:'美术音乐体育',c:'#d0507f'}
+};
+window.BANK=[
+// 语文
+['yu',1,'“大”的反义词是哪一个？','小',['多','长','高'],'大和小是一对反义词。'],
+['yu',1,'“月”字的第一笔是什么？','撇',['横折钩','横','竖'],'月的笔顺：撇、横折钩、横、横。'],
+['yu',2,'“明”字的部首是什么？','日',['月','目','田'],'明字左边是“日”，部首是日字旁。'],
+['yu',2,'“一（　）鱼”，括号里最合适的量词是？','条',['个','只','块'],'鱼常用量词“条”，如一条鱼。'],
+['yu',2,'下面哪个词语是AABB式？','高高兴兴',['兴高采烈','高兴极了','欢欢喜'],'高高兴兴由高兴重叠成AABB式。'],
+['yu',3,'“春眠不觉晓”的下一句是？','处处闻啼鸟',['夜来风雨声','花落知多少','春风又绿江南岸'],'出自孟浩然《春晓》。'],
+['yu',3,'“守株待兔”告诉我们什么道理？','不能抱侥幸心理，不劳而获',['兔子跑得快','农夫很勤劳','树很结实'],'故事讽刺想不劳而获的人。'],
+['yu',3,'“他像一只快乐的小鸟”用了什么修辞手法？','比喻',['拟人','夸张','排比'],'用“像”把他比作小鸟，是比喻。'],
+['yu',4,'“床前明月光”的作者是谁？','李白',['杜甫','白居易','王维'],'出自李白《静夜思》。'],
+['yu',4,'哪个成语的意思是“做事认真，一点不马虎”？','一丝不苟',['马马虎虎','半途而废','三心二意'],'一丝不苟形容认真细致。'],
+['yu',5,'“海内存知己，天涯若比邻”的作者是？','王勃',['李白','杜甫','孟浩然'],'出自王勃《送杜少府之任蜀州》。'],
+['yu',5,'“亡羊补牢”比喻什么？','出了差错后想办法补救，防止再犯',['羊丢了就别管','做事要快','要爱护动物'],'羊丢了，赶紧修好羊圈，还不算晚。'],
+['yu',6,'“不以规矩，不能成方圆”强调什么？','做事要遵守规则',['方形比圆形好','要学画图','多用工具'],'没有规矩就做不成方圆，比喻要守规则。'],
+['yu',6,'下面哪个句子没有语病？','通过学习，我的成绩提高了。',['通过学习，使我的成绩提高了。','我的成绩，通过学习，使提高了。','学习使我的成绩，提高了很多的。'],'“通过……使……”会让句子缺主语。'],
+// 英语
+['en',1,'“猫”的英语单词是？','cat',['dog','pig','bird'],'cat 是猫，dog 是狗。'],
+['en',1,'苹果的英语是？','apple',['orange','banana','pear'],'apple 是苹果。'],
+['en',2,'red 是什么颜色？','红色',['蓝色','绿色','黄色'],'red 红，blue 蓝，green 绿，yellow 黄。'],
+['en',2,'Monday 是星期几？','星期一',['星期二','星期日','星期五'],'Monday 是星期一。'],
+['en',2,'别人对你说 Thank you，你可以回答？','You\'re welcome.',['Sorry.','Goodbye.','Excuse me.'],'You\'re welcome 是“不客气”。'],
+['en',3,'I ___ a student.','am',['is','are','be'],'I 后面用 am。'],
+['en',3,'Good morning 是什么时候说的？','早上',['晚上','中午','睡前'],'morning 是早晨。'],
+['en',4,'She ___ to school every day.','goes',['go','going','gone'],'主语是 she，动词用第三人称单数 goes。'],
+['en',4,'“我喜欢读书”的英语是？','I like reading books.',['I like eat books.','I am reading like.','Books like me.'],'like 后面可以接 reading。'],
+['en',4,'hot 的反义词是？','cold',['big','fast','happy'],'hot 热，cold 冷。'],
+['en',5,'Yesterday I ___ to the zoo.','went',['go','goes','going'],'yesterday 表示过去，go 的过去式是 went。'],
+['en',5,'There ___ two books on the desk.','are',['is','am','be'],'books 是复数，用 are。'],
+['en',6,'If it rains tomorrow, we ___ at home.','will stay',['stayed','staying','stays'],'if 条件句，主句用一般将来时 will stay。'],
+['en',6,'This book is ___ than that one.','thicker',['more thick','thickest','thick'],'thick 的比较级是 thicker。'],
+// 科学
+['sc',1,'太阳从哪个方向升起？','东方',['西方','南方','北方'],'太阳东升西落。'],
+['sc',1,'下面哪种动物会飞？','小鸟',['小猪','乌龟','小狗'],'鸟有翅膀，能飞行。'],
+['sc',2,'植物生长需要什么？','阳光、水和空气',['只要糖','只要冰','只要灯'],'植物需要阳光、水、空气和养料。'],
+['sc',3,'水结成冰是什么变化？','凝固',['融化','汽化','升华'],'液体变固体叫凝固。'],
+['sc',3,'地球围绕什么公转？','太阳',['月亮','火星','北极星'],'地球绕太阳公转一圈是一年。'],
+['sc',3,'磁铁能吸引下面哪种物体？','铁钉',['塑料尺','橡皮','木块'],'磁铁能吸引铁。'],
+['sc',3,'雨后彩虹通常说有几种颜色？','7种',['5种','3种','9种'],'红橙黄绿青蓝紫。'],
+['sc',4,'声音是由物体的什么产生的？','振动',['颜色','温度','重量'],'一切发声的物体都在振动。'],
+['sc',4,'植物进行光合作用的主要器官是？','叶',['根','树皮','果实'],'叶片里的叶绿体能制造养分。'],
+['sc',4,'一年四季的变化主要是因为？','地球绕太阳公转且地轴倾斜',['地球自转','月亮绕地球转','太阳忽大忽小'],'公转加地轴倾斜，让各地接受的阳光不同。'],
+['sc',5,'月相变化的原因是？','月球绕地球公转，我们看到被照亮的部分不同',['地球挡住了月亮','云遮住了月亮','月亮自己会变形'],'月球本身不发光，反射太阳光。'],
+['sc',5,'标准大气压下水的沸点是？','100℃',['0℃','50℃','200℃'],'水在标准大气压下100℃沸腾。'],
+['sc',5,'食物链的起点通常是？','绿色植物',['狮子','老鹰','青蛙'],'植物是生产者，是食物链的起点。'],
+['sc',6,'下列哪种能源是可再生的？','太阳能',['煤','石油','天然气'],'太阳能取之不尽，煤油气用完就没了。'],
+['sc',6,'杠杆平衡时，动力×动力臂等于什么？','阻力×阻力臂',['动力+阻力','阻力臂','动力臂'],'杠杆平衡条件：动力×动力臂＝阻力×阻力臂。'],
+// 品德与法治
+['mo',1,'过马路时应该怎么做？','走斑马线，看红绿灯',['边跑边玩','闯红灯','低头看手机'],'过马路要遵守交通规则。'],
+['mo',1,'中华人民共和国的国旗是？','五星红旗',['八一军旗','太阳旗','龙旗'],'国旗是五星红旗。'],
+['mo',2,'垃圾应该怎么处理？','分类投放',['随手乱扔','扔进河里','埋在地里'],'垃圾分类保护环境。'],
+['mo',2,'发现同学摔倒了，你应该？','关心并帮助他',['笑话他','走开','只拍照'],'互相关心是好品质。'],
+['mo',2,'每年的6月1日是什么节日？','儿童节',['劳动节','教师节','中秋节'],'六一是国际儿童节。'],
+['mo',3,'陌生人给你糖果让你跟他走，应该？','拒绝并告诉家长或老师',['跟着走','收下糖果','一起去玩'],'不跟陌生人走，保护好自己。'],
+['mo',3,'发生火灾应该拨打哪个电话？','119',['110','120','114'],'119火警，110报警，120急救。'],
+['mo',3,'有人突然生病需要救护车，拨打？','120',['110','119','114'],'120是急救电话。'],
+['mo',4,'节约用水的好做法是？','用完水随手关紧水龙头',['刷牙时一直开着水','用自来水冲地','洗手时不关水'],'节约用水从小事做起。'],
+['mo',4,'上网时遇到不明链接，应该？','不点击，告诉家长',['马上点开','转发给同学','输入密码'],'不明链接可能有诈骗或病毒。'],
+['mo',5,'宪法是国家的什么法？','根本大法',['民间故事','课本','广告词'],'宪法是国家的根本大法。'],
+['mo',5,'《未成年人保护法》主要保护谁？','不满18周岁的人',['老年人','所有成年人','小动物'],'未成年人是指不满18周岁的公民。'],
+['mo',6,'我国的国庆节是哪一天？','10月1日',['5月1日','6月1日','9月10日'],'1949年10月1日中华人民共和国成立。'],
+['mo',6,'全国人民代表大会是？','最高国家权力机关',['法院','学校','企业'],'全国人大是最高国家权力机关。'],
+// 美术音乐体育
+['ar',1,'颜料的三原色是红、黄、什么？','蓝',['绿','黑','白'],'红黄蓝是颜料的三原色。'],
+['ar',1,'红色和黄色混合会变成？','橙色',['绿色','紫色','黑色'],'红＋黄＝橙。'],
+['ar',2,'运动前要先做什么？','热身运动',['吃饱饭','睡觉','看电视'],'热身可以避免受伤。'],
+['ar',2,'蓝色和黄色混合会变成？','绿色',['橙色','紫色','红色'],'蓝＋黄＝绿。'],
+['ar',3,'音乐中的“节奏”指的是？','声音长短强弱有规律地进行',['音的高低','乐器的名字','歌词的意思'],'节奏是音的长短强弱的组合。'],
+['ar',3,'跳绳主要锻炼？','身体协调和心肺能力',['只锻炼耳朵','只锻炼头发','只锻炼眼睛'],'跳绳是全身运动。'],
+['ar',4,'四分音符在4/4拍里占几拍？','1拍',['2拍','半拍','4拍'],'四分音符为一拍。'],
+['ar',4,'国画常用的工具是？','毛笔、水墨和宣纸',['钢笔和白纸','油漆刷和墙','电脑和鼠标'],'国画用毛笔、墨和宣纸。'],
+['ar',4,'下面哪种乐器属于打击乐器？','鼓',['小提琴','笛子','二胡'],'鼓靠敲击发声。'],
+['ar',5,'古筝属于什么乐器？','弹拨弦乐器',['管乐器','打击乐器','电子乐器'],'古筝是用手指弹拨琴弦发声。'],
+['ar',5,'绘画中的冷色调主要指？','蓝、青等颜色',['红色','橙色','黄色'],'蓝色、青色给人清凉的感觉。'],
+['ar',5,'透视中“近大远小”是指？','近处的物体看起来大，远处的看起来小',['近处的看起来小','大小都一样','远处颜色会消失'],'这是画出空间感的基本方法。'],
+['ar',6,'下面哪个是田径项目？','跳远',['围棋','足球','排球'],'跳远属于田径。'],
+['ar',6,'奥运五环的颜色不包括？','紫色',['蓝色','黄色','黑色'],'五环是蓝、黄、黑、绿、红。'],
+// 扩充题库（180题）
+['yu',1,'“上”的反义词是哪一个？','下',['左','前','里'],'上和下是一对反义词。'],
+['yu',1,'“人”字的第一笔是什么？','撇',['捺','横','竖'],'人的笔顺是撇、捺。'],
+['yu',1,'拼音 bā 对应哪个汉字？','八',['巴','把','爸'],'bā 是第一声，对应“八”。'],
+['yu',1,'“一（　）水”括号里最合适的量词是？','杯',['本','把','张'],'水可以用“杯”来计量，如一杯水。'],
+['yu',1,'下面哪个是表示动物的词语？','小狗',['桌子','书包','铅笔'],'小狗是动物，其余是物品。'],
+['yu',1,'“日”字一共有几画？','4画',['3画','5画','2画'],'日字笔顺：竖、横折、横、横，共4画。'],
+['yu',2,'“雪”字的部首是什么？','雨',['彐','水','云'],'雪字上边是雨，部首是雨字头。'],
+['yu',2,'“一（　）鞋”括号里最合适的量词是？','双',['条','本','棵'],'鞋成对出现，用量词“双”。'],
+['yu',2,'“快乐”的近义词是哪一个？','高兴',['难过','安静','勇敢'],'快乐和高兴意思相近。'],
+['yu',2,'“宽”的反义词是哪一个？','窄',['长','厚','高'],'宽和窄是一对反义词。'],
+['yu',2,'“白日依山尽”的下一句是？','黄河入海流',['欲穷千里目','更上一层楼','春风吹又生'],'出自王之涣《登鹳雀楼》。'],
+['yu',2,'下面哪个词语搭配最恰当？','弯弯的月亮',['弯弯的太阳','弯弯的书包','弯弯的歌声'],'月亮常常弯弯的，像小船。'],
+['yu',3,'“花儿在风中对我笑”用了什么修辞手法？','拟人',['比喻','夸张','设问'],'把花儿当作人来写，是拟人。'],
+['yu',3,'“跑”字的部首是什么？','足',['包','手','走'],'跑字左边是足字旁。'],
+['yu',3,'一句话说完，表示陈述语气时句末常用什么标点？','句号',['逗号','顿号','冒号'],'陈述句末尾用句号。'],
+['yu',3,'《咏柳》的作者是谁？','贺知章',['李白','杜甫','王维'],'《咏柳》是唐代贺知章所写。'],
+['yu',3,'“飞流直下三千尺”主要用了什么修辞手法？','夸张',['拟人','反问','对偶'],'三千尺是夸大说法，突出瀑布之高。'],
+['yu',3,'“他跑得像风一样快”中，把什么比作什么？','把他跑的速度比作风',['把风比作他','把他比作书','把速度比作云'],'用风的速度形容他跑得快。'],
+['yu',4,'“横看成岭侧成峰”出自哪位诗人的作品？','苏轼',['李白','白居易','杨万里'],'出自苏轼《题西林壁》。'],
+['yu',4,'形容注意力非常集中、专心做事的成语是？','专心致志',['三心二意','心不在焉','东张西望'],'专心致志表示一心一意，集中精神。'],
+['yu',4,'“他跑（　）真快”括号里应填哪个字？','得',['的','地','了'],'动词后面补充说明程度，用“得”。'],
+['yu',4,'《观潮》主要写的是哪条江的潮水？','钱塘江',['长江','黄河','珠江'],'钱塘江大潮自古有名。'],
+['yu',4,'下面哪个词语中的“清”表示清楚明白？','清清楚楚',['清水','清晨','清凉'],'清清楚楚的清是清楚的意思。'],
+['yu',4,'写观察日记时，最重要的是什么？','记录真实观察到的变化',['编造故事','只写想象','抄写课文'],'观察日记要写真实的观察过程和变化。'],
+['yu',5,'《将相和》中“将”和“相”分别指谁？','廉颇和蔺相如',['李牧和赵王','白起和范雎','岳飞和秦桧'],'将是廉颇，相是蔺相如。'],
+['yu',5,'《少年中国说》的作者是谁？','梁启超',['鲁迅','胡适','老舍'],'《少年中国说》是梁启超的作品。'],
+['yu',5,'“虽然他生病了，（　）他坚持上学”括号里应填？','但是',['所以','因为','而且'],'虽然和但是是转折关系的关联词。'],
+['yu',5,'“明月松间照，清泉石上流”描写的是什么景象？','山间夜晚的清幽景色',['海边日出','沙漠风光','城市夜市'],'诗句写月光、松林和清泉，意境清幽。'],
+['yu',5,'说明事物特点时，列数字的方法有什么好处？','使说明更准确具体',['使文章更抒情','增加故事性','让句子更长'],'列数字能准确具体地说明事物。'],
+['yu',5,'“慈母手中线，游子身上衣”表达了什么感情？','母亲对孩子的深切关爱',['对朋友的思念','对家乡风景的赞美','对学习的厌倦'],'诗句写母亲为远行孩子缝衣的爱。'],
+['yu',6,'“学而时习之，不亦说乎”出自哪部作品？','《论语》',['《孟子》','《诗经》','《史记》'],'这句话出自记录孔子言行的《论语》。'],
+['yu',6,'鲁迅的原名是什么？','周树人',['周作人','郭沫若','茅盾'],'鲁迅原名周树人。'],
+['yu',6,'“负荆请罪”中背着荆条去请罪的人是谁？','廉颇',['蔺相如','赵王','秦王'],'廉颇背着荆条向蔺相如请罪。'],
+['yu',6,'引用别人说的话时，常用什么标点符号？','引号',['书名号','省略号','破折号'],'直接引用原话时用引号标明。'],
+['yu',6,'“黑云翻墨未遮山，白雨跳珠乱入船”作者是？','苏轼',['辛弃疾','陆游','李清照'],'出自苏轼《六月二十七日望湖楼醉书》。'],
+['yu',6,'下面哪组词语都是褒义词？','勇敢、诚实、勤奋',['狡猾、懒惰、虚伪','勇敢、懒惰、诚实','诚实、虚伪、勤奋'],'勇敢、诚实、勤奋都含赞许的感情色彩。'],
+['en',1,'“书”的英语单词是？','book',['pen','bag','desk'],'book 是书。'],
+['en',1,'“铅笔”的英语单词是？','pencil',['ruler','eraser','chair'],'pencil 是铅笔。'],
+['en',1,'数字“一”的英语是？','one',['two','three','ten'],'one 是一，two 是二。'],
+['en',1,'见面打招呼可以说？','Hello!',['Goodbye!','Sorry!','Thank you!'],'Hello 是你好。'],
+['en',1,'“鼻子”的英语单词是？','nose',['eye','ear','mouth'],'nose 是鼻子。'],
+['en',1,'“牛奶”的英语单词是？','milk',['water','juice','rice'],'milk 是牛奶。'],
+['en',2,'数字“十”的英语是？','ten',['nine','six','four'],'ten 是十。'],
+['en',2,'“姐妹”的英语单词是？','sister',['brother','mother','father'],'sister 是姐妹。'],
+['en',2,'“学校”的英语单词是？','school',['park','zoo','shop'],'school 是学校。'],
+['en',2,'happy 的意思是？','高兴的',['难过的','累的','饿的'],'happy 表示高兴、快乐。'],
+['en',2,'“游泳”的英语单词是？','swim',['run','jump','sing'],'swim 是游泳。'],
+['en',2,'“米饭”的英语单词是？','rice',['bread','cake','egg'],'rice 是米饭。'],
+['en',3,'He ___ my friend.','is',['am','are','be'],'He 是第三人称单数，用 is。'],
+['en',3,'book 的复数形式是？','books',['bookes','bookies','book'],'book 后面加 s 变成 books。'],
+['en',3,'I can ___ very fast.','run',['runs','ran','running'],'can 后面用动词原形 run。'],
+['en',3,'The ball is ___ the desk.（球在桌子下面）','under',['on','in','next to'],'under 表示在下面。'],
+['en',3,'It is sunny today. sunny 的意思是？','晴朗的',['下雨的','多雪的','刮风的'],'sunny 表示阳光充足、晴朗。'],
+['en',3,'“父亲”的英语单词是？','father',['mother','uncle','grandma'],'father 是父亲。'],
+['en',4,'We usually ___ breakfast at seven.','have',['has','having','had yesterday'],'usually 表示经常，动词用原形 have。'],
+['en',4,'“图书馆”的英语单词是？','library',['hospital','museum','cinema'],'library 是图书馆。'],
+['en',4,'Which season comes after winter?','spring',['summer','autumn','winter'],'冬天之后是春天 spring。'],
+['en',4,'You ___ stop when the light is red.','must',['may not go','can to','is'],'must 表示必须，红灯必须停。'],
+['en',4,'___ bag is this? It is mine.','Whose',['Who','Where','When'],'询问是谁的，用 Whose。'],
+['en',4,'The school is ___ the park and the shop.（在公园和商店之间）','between',['under','behind','in front of'],'between 表示在两者之间。'],
+['en',5,'We ___ visit our grandparents next Sunday.','will',['visited','visits','visit yesterday'],'next Sunday 表示将来，用 will。'],
+['en',5,'This flower is ___ than that one.（更漂亮）','more beautiful',['beautifuler','most beautiful','beautiful'],'beautiful 的比较级是 more beautiful。'],
+['en',5,'“第一”的英语是？','first',['one','second','third'],'first 是第一。'],
+['en',5,'I stayed at home ___ it rained heavily.','because',['but','so','or'],'because 表示因为。'],
+['en',5,'This is my pen. That one is ___.（你的）','yours',['your','you','yourself'],'yours 是名词性物主代词。'],
+['en',5,'She is ___ tall ___ her sister.（和她姐姐一样高）','as; as',['so; than','more; than','as; than'],'as...as 表示和……一样。'],
+['en',6,'I ___ Beijing twice.（我去过北京两次）','have visited',['visit yesterday','visits','am visit'],'have visited 表示已经去过。'],
+['en',6,'This bridge ___ in 2010.（这座桥建于2010年）','was built',['built by','builds','is build'],'桥是被建的，用被动语态 was built。'],
+['en',6,'The boy ___ is playing football is my brother.','who',['which book','where','when'],'指人时用关系代词 who。'],
+['en',6,'___ he was tired, he finished his homework.（虽然他累了）','Although',['Because of','So','Unless'],'Although 表示虽然。'],
+['en',6,'He is old ___ to go to school.（他年龄够大，可以上学了）','enough',['too many','very much','more'],'enough to 表示足够……可以。'],
+['en',6,'I suggest ___ early tomorrow.','getting up',['get up yesterday','gets up','got up'],'suggest 后面接动词的 ing 形式。'],
+['sc',1,'鱼主要生活在哪里？','水里',['树上','沙漠里','天空中'],'鱼用鳃在水中呼吸。'],
+['sc',1,'我们用什么器官听声音？','耳朵',['眼睛','鼻子','嘴巴'],'耳朵负责听觉。'],
+['sc',1,'冰放在温暖的房间里会怎样？','慢慢融化成水',['变成石头','变成火','越来越大'],'冰受热会融化。'],
+['sc',1,'白天影子的形成主要需要什么？','阳光照射',['下雨','刮风','打雷'],'物体挡住阳光形成影子。'],
+['sc',1,'下面哪种东西是植物？','小草',['石头','塑料瓶','铁勺'],'小草是植物。'],
+['sc',1,'冬天呼出的气看起来像白雾，主要是因为？','水蒸气遇冷凝结成小水滴',['空气变成了棉花','嘴里冒烟了','雪花飞进嘴里'],'呼出的水蒸气遇冷凝结。'],
+['sc',2,'春天许多植物会发生什么变化？','发芽长出新叶',['叶子全部落光','结满冰霜','停止生长'],'春天温暖，植物发芽生长。'],
+['sc',2,'种子发芽通常需要什么？','适量的水',['完全没有水','放在冰箱里','埋在石头下'],'种子吸水后开始发芽。'],
+['sc',2,'下面哪种动物是哺乳动物？','小狗',['金鱼','青蛙','小鸟'],'小狗胎生、哺乳，是哺乳动物。'],
+['sc',2,'测量气温常用的工具是？','温度计',['尺子','天平','放大镜'],'温度计用来测量温度。'],
+['sc',2,'木头属于什么材料？','天然材料',['塑料','玻璃','金属'],'木头来自树木，是天然材料。'],
+['sc',2,'月亮本身会发光吗？','不会，它反射太阳光',['会，像太阳一样','只在满月时发光','会发出绿光'],'月球反射太阳光，我们才看得见它。'],
+['sc',3,'湿衣服晾干主要是因为水发生了什么？','蒸发',['凝固','融化','结冰'],'水变成水蒸气散到空气中，叫蒸发。'],
+['sc',3,'简单电路中，提供电能的通常是？','电池',['开关','导线','灯泡'],'电池为电路提供电能。'],
+['sc',3,'昆虫一般有几条腿？','6条',['4条','8条','10条'],'昆虫的共同特征之一是6条腿。'],
+['sc',3,'土壤里通常含有植物生长需要的什么？','水分和养分',['只有石头','只有空气','只有阳光'],'土壤为植物提供水分和养分。'],
+['sc',3,'一天中，太阳位置最高时影子通常怎样？','比较短',['最长','消失在地下','变成彩色'],'正午阳光近直射，影子较短。'],
+['sc',3,'下面哪种方法能让冰块融化得更快？','放在温暖的地方',['放进冰箱','用毛巾包紧保温','放在阴凉处'],'温度越高，冰融化越快。'],
+['sc',4,'人呼吸时主要用什么器官进行气体交换？','肺',['胃','肝','肾'],'肺负责吸入氧气、排出二氧化碳。'],
+['sc',4,'下面哪种材料容易导电？','铜线',['橡皮','塑料','干木头'],'铜是导体，容易导电。'],
+['sc',4,'水循环中，云中的小水滴落到地面叫什么？','降水',['蒸发','凝结','渗透'],'雨、雪等落到地面统称降水。'],
+['sc',4,'走路时鞋底花纹的主要作用是？','增大摩擦，防滑',['装饰好看','减少重量','让鞋变高'],'花纹增大摩擦力，不容易滑倒。'],
+['sc',4,'岩石受到风吹日晒慢慢破碎，属于什么作用？','风化作用',['光合作用','呼吸作用','蒸腾作用'],'岩石在自然作用下破碎叫风化。'],
+['sc',4,'消化食物的主要器官之一是？','胃',['心脏','肺','大脑'],'胃能初步消化食物。'],
+['sc',5,'生态系统中，细菌和真菌常扮演什么角色？','分解者',['生产者','大型消费者','捕食者'],'它们分解动植物遗体。'],
+['sc',5,'昼夜交替主要是因为？','地球自转',['地球公转','月球自转','太阳绕地球转'],'地球自转一圈约一天。'],
+['sc',5,'摆的快慢主要与什么有关？','摆绳的长度',['摆锤的颜色','摆锤的形状','房间大小'],'摆绳越长，摆动越慢。'],
+['sc',5,'照镜子能看到自己，是因为光发生了什么？','反射',['折射入水中','被完全吸收','变成声音'],'镜面反射光线形成像。'],
+['sc',5,'下面哪种材料传热比较快？','金属勺',['木勺','塑料勺','泡沫板'],'金属是热的良导体。'],
+['sc',5,'种子中将来发育成新植物幼体的部分是？','胚',['种皮','果皮','花瓣'],'胚是新植物的幼体。'],
+['sc',6,'观察细胞通常需要用什么仪器？','显微镜',['望远镜','放大镜看星星','温度计'],'细胞很小，要用显微镜观察。'],
+['sc',6,'日食发生时，挡在太阳和地球之间的是？','月球',['火星','云层','地球的影子'],'月球运行到太阳和地球之间形成日食。'],
+['sc',6,'使用定滑轮的主要好处是？','改变用力方向',['省一半力','让物体变轻','不用拉绳'],'定滑轮不省力，但能改变方向。'],
+['sc',6,'电灯工作时，电能主要转化为什么能？','光能和热能',['化学能','核能','声能为主'],'电灯把电能转化为光能和热能。'],
+['sc',6,'保护生物多样性的做法是？','保护动植物的栖息地',['随意捕捉野生动物','砍光森林','把外来物种随便放生'],'栖息地得到保护，物种才能生存。'],
+['sc',6,'温室气体增多可能导致什么？','全球气候变暖',['地球立刻结冰','白天消失','海水变成淡水'],'温室气体增多会加剧全球变暖。'],
+['mo',1,'饭前便后应该做什么？','洗手',['玩手机','跑步','看电视'],'洗手能减少细菌，保护健康。'],
+['mo',1,'排队时应该怎么做？','按顺序站好，不插队',['推开前面的人','大声吵闹','到处乱跑'],'排队守秩序是文明行为。'],
+['mo',1,'见到老师应该怎么做？','主动问好',['躲起来','大喊大叫','不理不睬'],'尊敬老师，主动问候。'],
+['mo',1,'红灯亮时，过马路的人应该？','停下来等待',['快速跑过去','闭着眼睛走','边玩边走'],'红灯停，绿灯行。'],
+['mo',1,'保护牙齿的好习惯是？','早晚刷牙',['多吃糖不刷牙','用牙齿咬硬物','睡前吃糖'],'早晚刷牙能预防蛀牙。'],
+['mo',1,'和同学一起玩玩具时应该？','轮流分享',['抢过来独占','把玩具藏起来','摔坏玩具'],'分享能让大家都开心。'],
+['mo',2,'在图书馆看书应该？','保持安静',['大声唱歌','追逐打闹','吃零食扔垃圾'],'图书馆需要安静的环境。'],
+['mo',2,'答应别人的事情应该？','努力做到，讲诚信',['随便忘记','故意反悔','撒谎应付'],'诚实守信是好品质。'],
+['mo',2,'使用剪刀时要注意什么？','刀口不要对着人',['拿着剪刀奔跑','用剪刀戳同学','闭着眼睛剪'],'安全使用剪刀，避免受伤。'],
+['mo',2,'值日时应该怎么做？','认真完成自己的任务',['躲起来不做','把垃圾扫到别人座位下','只玩不干活'],'值日是为集体服务，要负责。'],
+['mo',2,'尊重长辈的做法是？','主动打招呼，听长辈说话',['顶嘴吵架','不理长辈','抢长辈的东西'],'尊敬长辈是传统美德。'],
+['mo',2,'看到水龙头没关紧，应该？','帮忙关紧',['不管它','打开得更大','用手堵住玩水'],'节约用水，人人有责。'],
+['mo',3,'中华人民共和国的首都是？','北京',['上海','广州','西安'],'北京是我国的首都。'],
+['mo',3,'春节的传统习俗之一是？','贴春联、吃年夜饭',['吃月饼赏月','赛龙舟','登高插茱萸'],'贴春联、吃年夜饭是春节习俗。'],
+['mo',3,'地震发生时在教室里，首先应该？','躲到课桌下保护头部',['跳窗逃跑','站在吊灯下','乘电梯下楼'],'先就近避险，保护头部。'],
+['mo',3,'爱护公共财物的做法是？','不损坏课桌椅',['在墙上乱画','踢坏门窗','把图书撕掉'],'公共财物要爱护。'],
+['mo',3,'小组合作时应该？','分工合作，互相帮助',['只让一个人做','争吵不做事','把功劳都占为己有'],'合作能更好地完成任务。'],
+['mo',3,'我国最长的河流是？','长江',['黄河','珠江','淮河'],'长江是我国第一长河。'],
+['mo',4,'废纸、塑料瓶属于哪类垃圾？','可回收物',['厨余垃圾','有害垃圾','其他垃圾'],'废纸和塑料瓶可以回收再利用。'],
+['mo',4,'在我国，骑自行车上道路行驶至少要年满几周岁？','12周岁',['6周岁','8周岁','10周岁'],'法律规定骑自行车上路须年满12周岁。'],
+['mo',4,'遇到网络欺凌时应该？','保存证据并告诉家长或老师',['以同样方式骂回去','独自忍受不说','把个人信息发给对方'],'告诉可信赖的成年人寻求帮助。'],
+['mo',4,'参加志愿服务体现了什么？','乐于奉献、服务社会',['只想出名','浪费时间','与自己无关'],'志愿服务是奉献社会的表现。'],
+['mo',4,'买到过期食品时，合理的做法是？','保留凭证，向商家或有关部门反映',['默默吃掉','扔掉不说','转卖给别人'],'消费者有权维护自己的合法权益。'],
+['mo',4,'家乡的传统文化应该怎样对待？','了解、珍惜并传承',['全部抛弃','嘲笑它','与自己无关'],'传统文化值得珍惜和传承。'],
+['mo',5,'我国的国歌是？','《义勇军进行曲》',['《歌唱祖国》','《黄河大合唱》','《东方红》'],'《义勇军进行曲》是我国国歌。'],
+['mo',5,'我国共有多少个民族？','56个',['55个','50个','60个'],'我国有56个民族。'],
+['mo',5,'受教育对公民来说是？','既是权利也是义务',['只是权利','只是义务','与公民无关'],'受教育既是公民的权利，也是义务。'],
+['mo',5,'保护个人信息的做法是？','不随意把身份证号告诉陌生人',['把密码发到网上','随便填写陌生问卷','把家庭住址公开'],'个人信息要妥善保护。'],
+['mo',5,'人民法院的主要职责是？','审判案件，维护公平正义',['制定宪法','管理学校','修建道路'],'法院依法审判各类案件。'],
+['mo',5,'不同民族之间应该？','相互尊重，团结互助',['互相歧视','互不来往','只尊重自己的民族'],'各民族团结互助、相互尊重。'],
+['mo',6,'在我国，公民年满几周岁才有选举权和被选举权？','18周岁',['16周岁','20周岁','14周岁'],'年满18周岁的公民享有选举权和被选举权。'],
+['mo',6,'联合国的主要宗旨之一是？','维护世界和平与安全',['管理各国学校','举办奥运会','发行各国货币'],'联合国致力于维护国际和平与安全。'],
+['mo',6,'低碳生活的做法是？','多乘公共交通，节约用电',['浪费粮食','随意焚烧垃圾','长时间开着空调开窗'],'低碳生活减少碳排放。'],
+['mo',6,'法治社会要求人们？','自觉守法，依法办事',['想做什么就做什么','只听朋友的话','用武力解决问题'],'法治要求依法办事、遵守法律。'],
+['mo',6,'面对自己的错误，负责任的做法是？','承认错误并改正',['推卸责任','撒谎掩盖','怪罪别人'],'勇于承担责任并改正错误。'],
+['mo',6,'我国的根本政治制度是？','人民代表大会制度',['校长负责制','班级管理制度','公司制度'],'人民代表大会制度是我国的根本政治制度。'],
+['ar',1,'下面哪个图形是圆形？','皮球的轮廓',['书本的轮廓','三角尺的轮廓','课桌面的轮廓'],'皮球的轮廓接近圆形。'],
+['ar',1,'唱歌时我们主要用什么发声？','嗓子',['手','脚','眼睛'],'唱歌靠声带振动发声。'],
+['ar',1,'跑步时摆臂的主要作用是？','帮助保持平衡和节奏',['让手休息','挡住眼睛','增加重量'],'摆臂有助于跑步平衡。'],
+['ar',1,'树叶在春天通常是什么颜色？','绿色',['紫色','黑色','粉红色'],'春天的树叶多为绿色。'],
+['ar',1,'拍手打节拍时，应该？','跟着节奏均匀地拍',['随便乱拍','越拍越快不停','闭着眼睛拍'],'打节拍要均匀稳定。'],
+['ar',1,'画太阳时常用什么颜色？','红色或黄色',['黑色','灰色','深蓝色'],'太阳给人温暖明亮的感觉。'],
+['ar',2,'钢琴上白色的键叫什么？','白键',['黑键','琴弦','踏板'],'钢琴有白键和黑键。'],
+['ar',2,'短跑比赛听到“预备”口令时应该？','做好起跑准备',['提前跑出去','坐下休息','转身聊天'],'听到发令枪响才能起跑。'],
+['ar',2,'画画时，直线给人的感觉通常是？','整齐、坚定',['柔软、弯曲','杂乱无章','忽明忽暗'],'直线显得整齐有力。'],
+['ar',2,'跳舞时跟着音乐的什么跳最重要？','节奏',['歌词本','服装颜色','舞台大小'],'舞蹈要合着音乐节奏。'],
+['ar',2,'下面哪项活动能锻炼平衡能力？','走平衡木',['看电视','听故事','画画'],'走平衡木需要保持身体平衡。'],
+['ar',2,'用彩泥捏小动物属于什么活动？','手工造型',['唱歌','跑步','朗诵'],'彩泥捏塑是手工造型活动。'],
+['ar',3,'五线谱一共有几条线？','5条',['4条','6条','3条'],'五线谱由五条平行线组成。'],
+['ar',3,'篮球运球时主要用什么部位触球？','手指和手掌前部',['脚尖','膝盖','肩膀'],'运球要用手指拨球。'],
+['ar',3,'左右两边形状大小基本相同，叫什么？','对称',['透视','渐变','夸张'],'对称图形左右基本相同。'],
+['ar',3,'唱歌时声音的高低叫什么？','音高',['节奏','速度','力度'],'音高指声音的高低。'],
+['ar',3,'下面哪种舞蹈是中国民间舞？','秧歌舞',['芭蕾舞','踢踏舞','街舞'],'秧歌是我国民间舞蹈。'],
+['ar',3,'投掷垒球时，正确的用力顺序是？','蹬地、转体、挥臂',['只用手指扔','闭眼乱扔','原地不动只抬手'],'投掷要全身协调发力。'],
+['ar',4,'小提琴有几根弦？','4根',['3根','5根','6根'],'小提琴有四根弦。'],
+['ar',4,'接力跑中，交接棒应该在什么区域内完成？','接力区',['起跑线前','跑道外','终点后'],'接力交接必须在接力区内完成。'],
+['ar',4,'雕塑作品通常是？','立体的，可以从多面观看',['只能画在纸上','只能听不能看','平面的图画'],'雕塑是立体造型艺术。'],
+['ar',4,'合唱时最重要的是？','声音和谐统一，听指挥',['一个人大声喊','各唱各的调','只看歌词不听伴奏'],'合唱讲究和谐与配合。'],
+['ar',4,'水墨画中墨色浓淡变化主要靠什么？','加水多少',['换不同颜色的笔','用力擦纸','晒太阳'],'水多墨淡，水少墨浓。'],
+['ar',4,'仰卧起坐主要锻炼哪个部位？','腹部肌肉',['手指','脖子','脚趾'],'仰卧起坐锻炼腹肌。'],
+['ar',5,'京剧中人物脸上的彩绘叫什么？','脸谱',['面具','头饰','水袖'],'京剧脸谱用色彩表现人物性格。'],
+['ar',5,'旋律指的是？','一串高低长短不同的音有组织地进行',['乐器的外形','歌词的字数','舞台的灯光'],'旋律是音乐的灵魂。'],
+['ar',5,'游泳时遇到抽筋应该？','保持冷静，呼救并尽量靠岸',['拼命挣扎','潜到水底','大口喝水'],'抽筋时要冷静求救。'],
+['ar',5,'红与绿放在一起，色彩感觉是？','对比强烈',['完全相同','变得灰暗无光','看不见'],'红绿是对比色，对比强烈。'],
+['ar',5,'排球比赛中，每队场上人数是？','6人',['5人','7人','11人'],'排球每队6人上场。'],
+['ar',5,'剪纸属于我国的什么艺术？','民间美术',['油画','雕塑','建筑'],'剪纸是传统民间美术。'],
+['ar',6,'马拉松全程大约是多少千米？','42千米',['10千米','21千米','100千米'],'马拉松全程约42.195千米。'],
+['ar',6,'足球比赛中，每队场上人数是？','11人',['9人','10人','12人'],'足球每队11人上场。'],
+['ar',6,'中国书法常用的书写工具是？','毛笔',['钢笔','粉笔','圆珠笔'],'书法用毛笔书写。'],
+['ar',6,'交响乐团演出时，指挥的主要作用是？','统一速度和协调各声部',['代替所有乐器演奏','卖票','布置舞台'],'指挥协调整个乐团的演奏。'],
+['ar',6,'素描中表现物体明暗主要靠什么？','线条和明暗调子',['鲜艳的颜色','声音','气味'],'素描用明暗表现立体感。'],
+['ar',6,'长跑时正确的呼吸方式是？','口鼻配合，有节奏地呼吸',['一直憋气','只用嘴快速喘气','呼吸越乱越好'],'长跑要保持呼吸节奏。']
+];
+
+/* 数学：按年级随机出题 */
+(function(){
+  const R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+  function pack(q,ans,exp,fmt){
+    fmt=fmt||(x=>String(x));
+    const set=new Set([ans]);let tries=0;
+    const step=Number.isInteger(ans)?[1,2,10,3,5]:[0.1,0.2,1,0.5];
+    while(set.size<4&&tries++<60){
+      const d=step[R(0,step.length-1)]*(R(0,1)?1:-1)*R(1,2);
+      let v=Math.round((ans+d)*100)/100; if(v>0)set.add(v);
+    }
+    let k=1;while(set.size<4){set.add(ans+k);k++;}
+    const arr=[...set];const wrong=arr.filter(x=>x!==ans).slice(0,3).map(fmt);
+    return ['ma',0,q,fmt(ans),wrong,exp];
+  }
+  const T={
+    1:[()=>{const a=R(1,12),b=R(1,20-a);return pack(`${a} + ${b} = ?`,a+b,`${a}+${b}=${a+b}`)},
+       ()=>{const a=R(5,20),b=R(1,a-1);return pack(`${a} - ${b} = ?`,a-b,`${a}-${b}=${a-b}`)}],
+    2:[()=>{const a=R(2,9),b=R(2,9);return pack(`${a} × ${b} = ?`,a*b,`乘法口诀：${a}×${b}=${a*b}`)},
+       ()=>{const a=R(10,60),b=R(10,99-a);return pack(`${a} + ${b} = ?`,a+b,`${a}+${b}=${a+b}`)}],
+    3:[()=>{const a=R(12,48),b=R(2,9);return pack(`${a} × ${b} = ?`,a*b,`${a}×${b}=${a*b}`)},
+       ()=>{const b=R(2,9),c=R(3,12);return pack(`${b*c} ÷ ${b} = ?`,c,`${b}×${c}=${b*c}，所以商是${c}`)},
+       ()=>{const l=R(4,15),w=R(2,l);return pack(`长方形长 ${l} 厘米，宽 ${w} 厘米，周长是多少厘米？`,2*(l+w),`周长＝(长＋宽)×2＝(${l}+${w})×2＝${2*(l+w)}`)}],
+    4:[()=>{const l=R(5,20),w=R(4,15);return pack(`长方形长 ${l} 米，宽 ${w} 米，面积是多少平方米？`,l*w,`面积＝长×宽＝${l}×${w}＝${l*w}`)},
+       ()=>{const a=R(12,48),b=R(11,29);return pack(`${a} × ${b} = ?`,a*b,`${a}×${b}=${a*b}`)},
+       ()=>{const a=R(3,9),b=R(3,9),c=R(2,9);return pack(`(${a} + ${b}) × ${c} = ?`,(a+b)*c,`先算括号：${a+b}×${c}=${(a+b)*c}`)}],
+    5:[()=>{const x=R(11,99)/10,y=R(11,99)/10,s=Math.round((x+y)*10)/10;return pack(`${x.toFixed(1)} + ${y.toFixed(1)} = ?`,s,`小数点对齐相加：${s.toFixed(1)}`,v=>Number(v).toFixed(1))},
+       ()=>{const b=R(4,20),h=R(2,12)*2;return pack(`三角形底 ${b} 厘米，高 ${h} 厘米，面积是多少平方厘米？`,b*h/2,`三角形面积＝底×高÷2＝${b}×${h}÷2＝${b*h/2}`)}],
+    6:[()=>{const base=R(1,12)*20,p=[10,15,20,25,30,50][R(0,5)];return pack(`${base} 的 ${p}% 是多少？`,base*p/100,`${base}×${p}%＝${base*p/100}`)},
+       ()=>{const b=R(2,5),a=R(1,b-1),k=R(2,9);return pack(`${a}/${b} × ${b*k} = ?`,a*k,`先约分：${b*k}÷${b}×${a}＝${a*k}`)},
+       ()=>{const a=R(2,4),b=a+R(1,3),k=R(2,8);return pack(`甲乙两数的比是 ${a}:${b}，甲数是 ${a*k}，乙数是多少？`,b*k,`每份是${a*k}÷${a}=${k}，乙数＝${k}×${b}＝${b*k}`)}]
+  };
+  window.genMath=function(g){
+    g=Math.max(1,Math.min(6,g));const l=T[g];const q=l[R(0,l.length-1)]();q[1]=g;return q;
+  };
+})();
+
+</script>
+<script>
+/* 小岛场景绘制：全部用 Canvas 画，颜色随季节、昼夜、天气变化 */
+(function(){
+const N=11;
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{const x=hex(a),y=hex(b);return `rgb(${x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')})`};
+const GRASS=['#93d46c','#63c04c','#c8b455','#e9f2f5'];
+const GRASS2=['#82c75b','#54ad3f','#b9a244','#d3e2e8'];
+const SAND=['#f3e0a8','#f1d98f','#ecd197','#e4e1d8'];
+const SEA=['#4cb8e2','#3fb0e8','#4aa6c9','#78b0c6'];
+const hash=(x,y,k)=>{let h=(x*374761393+y*668265263+(k||0)*2147483647)|0;h=(h^(h>>>13))*1274126177|0;return((h^(h>>>16))>>>0)/4294967295};
+function rr(c,x,y,w,h,r){c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,r);else c.rect(x,y,w,h)}
+function sh(c,cx,cy,s,k){const kk=k||1;c.fillStyle='rgba(18,48,34,.10)';c.beginPath();c.ellipse(cx,cy+.32*s,.35*s*kk,.115*s*kk,0,0,7);c.fill();c.fillStyle='rgba(18,48,34,.17)';c.beginPath();c.ellipse(cx,cy+.3*s,.27*s*kk,.085*s*kk,0,0,7);c.fill()}
+function circ(c,x,y,r,f){c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,7);c.fill()}
+
+function tree(c,cx,cy,s,e,t,kind){
+  sh(c,cx,cy,s);
+  const w=Math.sin(t*1.3+cx*.05)*.012*s;
+  c.fillStyle='#8a5a34';c.fillRect(cx-.05*s,cy-.04*s,.1*s,.34*s);c.fillStyle='rgba(255,220,180,.45)';c.fillRect(cx-.035*s,cy-.04*s,.025*s,.34*s);
+  const se=e.season;
+  if(se===3&&kind!=='sakura'&&kind!=='maple'){
+    c.fillStyle='#1e7a46';[[.34,.28],[.27,.02],[.19,-.24]].forEach(p=>{c.beginPath();c.moveTo(cx-p[0]*s+w,cy+p[1]*s);c.lineTo(cx+p[0]*s+w,cy+p[1]*s);c.lineTo(cx+w,cy+(p[1]-.34)*s);c.fill()});
+    circ(c,cx+w,cy-.52*s,.05*s,'#ffd35c');circ(c,cx-.14*s+w,cy+.08*s,.035*s,'#e23b3b');circ(c,cx+.15*s+w,cy-.12*s,.035*s,'#e23b3b');
+    return;
+  }
+  if(se===3){
+    c.strokeStyle='#7b5230';c.lineWidth=.045*s;c.lineCap='round';
+    [[0,-.05,-.2,-.3],[0,-.05,.2,-.28],[0,-.05,0,-.38],[-.1,-.2,-.26,-.22],[.1,-.18,.25,-.16]].forEach(p=>{c.beginPath();c.moveTo(cx+p[0]*s,cy+p[1]*s);c.lineTo(cx+p[2]*s+w,cy+p[3]*s);c.stroke()});
+    circ(c,cx-.2*s+w,cy-.3*s,.06*s,'#fff');circ(c,cx+.2*s+w,cy-.28*s,.06*s,'#fff');circ(c,cx+w,cy-.38*s,.07*s,'#fff');
+    return;
+  }
+  let a,b;
+  if(kind==='sakura'&&se===0){a='#f7bcd2';b='#f198b9'}
+  else if(kind==='maple'&&se===2){a='#d8432a';b='#f08a2b'}
+  else if(kind==='maple'&&se===0){a='#8fcf6a';b='#6fbf55'}
+  else {a=['#6fc45a','#2f8f3f','#e0782a'][se];b=['#58b04a','#247a35','#c8431f'][se]}
+  circ(c,cx-.15*s+w,cy-.02*s,.18*s,b);circ(c,cx+.15*s+w,cy-.02*s,.18*s,b);
+  const tg=c.createRadialGradient(cx-.09*s+w,cy-.3*s,.04*s,cx+w,cy-.16*s,.31*s);
+  tg.addColorStop(0,mix('#ffffff',a,.5));tg.addColorStop(.55,a);tg.addColorStop(1,b);
+  circ(c,cx+w,cy-.18*s,.25*s,tg);
+  circ(c,cx-.11*s+w,cy-.31*s,.065*s,'rgba(255,255,255,.38)');circ(c,cx+.13*s+w,cy-.1*s,.045*s,'rgba(255,255,255,.2)');
+  if(se===1&&!kind)[[-.15,-.14],[.13,-.22],[.03,-.03],[-.05,-.3]].forEach(p=>circ(c,cx+p[0]*s+w,cy+p[1]*s,.028*s,'#ff8a5c'));
+  if(kind==='sakura'&&se===0)[[-.19,-.22],[.17,-.3],[.06,-.09],[-.02,-.36]].forEach(p=>circ(c,cx+p[0]*s+w,cy+p[1]*s,.03*s,'#fff0f5'));
+}
+function flower(c,cx,cy,s,e,t){
+  sh(c,cx,cy,s,.8);
+  const cols=[['#ff8fb1','#ffd35c','#ffffff'],['#ff6b6b','#ffd93b','#b388ff'],['#f2a03d','#c0503a','#e8c25a'],null][e.season];
+  const pts=[[-.16,.05],[.14,0],[0,.16],[.02,-.12]];
+  pts.forEach((p,i)=>{
+    const x=cx+p[0]*s,y=cy+p[1]*s+Math.sin(t*2+i)*.01*s;
+    if(!cols){circ(c,x,y+.04*s,.1*s,'#ffffff');circ(c,x+.03*s,y+.02*s,.025*s,'#d94b4b');return}
+    c.strokeStyle='#3f8f3a';c.lineWidth=.03*s;c.beginPath();c.moveTo(x,y+.1*s);c.lineTo(x,y);c.stroke();
+    for(let j=0;j<5;j++){const pa=j/5*6.283+i*1.3;circ(c,x+Math.cos(pa)*.045*s,y+Math.sin(pa)*.045*s,.042*s,cols[i%3])}circ(c,x,y,.032*s,'#fff3b0');circ(c,x-.01*s,y-.01*s,.012*s,'#f2b63d');
+  });
+}
+function sunflower(c,cx,cy,s,e,t){
+  sh(c,cx,cy,s,.8);const w=e.season===3;
+  c.strokeStyle=w?'#8a7a52':'#3f8f3a';c.lineWidth=.05*s;c.beginPath();c.moveTo(cx,cy+.3*s);c.lineTo(cx,cy-.12*s);c.stroke();
+  c.fillStyle=w?'#8a7a52':'#4fae48';c.beginPath();c.ellipse(cx-.12*s,cy+.12*s,.1*s,.045*s,-.5,0,7);c.fill();
+  const y=cy-.18*s+(w?.07*s:0);
+  for(let i=0;i<10;i++){const a=i/10*6.283+t*.1;circ(c,cx+Math.cos(a)*.14*s,y+Math.sin(a)*.14*s,.055*s,w?'#b79b4c':'#ffcc1f')}
+  circ(c,cx,y,.1*s,w?'#4a3a22':'#7a4a1c');
+  if(w)circ(c,cx,y-.1*s,.07*s,'#fff');
+}
+function snowman(c,cx,cy,s,e){
+  if(e.season!==3){ // 不是冬天：融化成水洼
+    c.fillStyle='rgba(120,180,220,.75)';c.beginPath();c.ellipse(cx,cy+.15*s,.3*s,.14*s,0,0,7);c.fill();
+    c.fillStyle='#333';rr(c,cx-.1*s,cy+.1*s,.2*s,.05*s,3);c.fill();c.fillStyle='#e8743b';c.beginPath();c.moveTo(cx+.12*s,cy+.15*s);c.lineTo(cx+.28*s,cy+.17*s);c.lineTo(cx+.12*s,cy+.2*s);c.fill();return;
+  }
+  sh(c,cx,cy,s);circ(c,cx,cy+.14*s,.2*s,'#fff');circ(c,cx,cy-.1*s,.15*s,'#fff');
+  c.fillStyle='#333';rr(c,cx-.12*s,cy-.34*s,.24*s,.12*s,3);c.fill();c.fillRect(cx-.17*s,cy-.23*s,.34*s,.03*s);
+  circ(c,cx-.05*s,cy-.13*s,.015*s,'#222');circ(c,cx+.05*s,cy-.13*s,.015*s,'#222');
+  c.fillStyle='#e8743b';c.beginPath();c.moveTo(cx,cy-.1*s);c.lineTo(cx+.14*s,cy-.07*s);c.lineTo(cx,cy-.05*s);c.fill();
+  c.fillStyle='#d94b4b';c.fillRect(cx-.14*s,cy-.03*s,.28*s,.04*s);
+}
+function bush(c,cx,cy,s,e){
+  sh(c,cx,cy,s);const g=['#4fae48','#2f8f3f','#9a8a3c','#7aa58a'][e.season];
+  circ(c,cx-.14*s,cy+.1*s,.16*s,g);circ(c,cx+.14*s,cy+.1*s,.16*s,g);circ(c,cx,cy,.2*s,mix(g,'#ffffff',.12));
+  circ(c,cx-.07*s,cy-.09*s,.07*s,'rgba(255,255,255,.3)');circ(c,cx+.1*s,cy-.04*s,.045*s,'rgba(255,255,255,.18)');
+  if(e.season===3){circ(c,cx,cy-.12*s,.1*s,'#fff');circ(c,cx-.14*s,cy,.07*s,'#fff')}
+  else if(e.season<2)[[-.1,.05],[.1,.12],[.02,-.06]].forEach(p=>circ(c,cx+p[0]*s,cy+p[1]*s,.025*s,e.season?'#ff5a5a':'#ffffff'));
+}
+function bench(c,cx,cy,s,e){
+  sh(c,cx,cy,s,1.1);c.fillStyle='#6b4528';c.fillRect(cx-.28*s,cy+.1*s,.06*s,.18*s);c.fillRect(cx+.22*s,cy+.1*s,.06*s,.18*s);
+  c.fillStyle='#b9824f';rr(c,cx-.32*s,cy+.02*s,.64*s,.1*s,3);c.fill();rr(c,cx-.32*s,cy-.16*s,.64*s,.08*s,3);c.fill();rr(c,cx-.32*s,cy-.06*s,.64*s,.07*s,3);c.fill();
+  c.strokeStyle='rgba(90,55,25,.35)';c.lineWidth=Math.max(1,.012*s);[-.12,-.025,.07].forEach(dy=>{c.beginPath();c.moveTo(cx-.29*s,cy+dy*s);c.lineTo(cx+.29*s,cy+dy*s);c.stroke()});
+  if(e.season===3){c.fillStyle='#fff';rr(c,cx-.32*s,cy-.19*s,.64*s,.05*s,3);c.fill()}
+}
+function lamp(c,cx,cy,s,e){
+  sh(c,cx,cy,s,.7);c.fillStyle='#3d4a4a';c.fillRect(cx-.025*s,cy-.28*s,.05*s,.56*s);rr(c,cx-.08*s,cy+.24*s,.16*s,.06*s,3);c.fill();
+  const on=e.light<.6;
+  if(on){const hg=c.createRadialGradient(cx,cy-.32*s,0,cx,cy-.32*s,.42*s);hg.addColorStop(0,'rgba(255,227,138,.55)');hg.addColorStop(1,'rgba(255,227,138,0)');c.fillStyle=hg;c.fillRect(cx-.42*s,cy-.74*s,.84*s,.84*s)}
+  circ(c,cx,cy-.32*s,.09*s,on?'#ffe38a':'#c9d6d6');circ(c,cx-.03*s,cy-.35*s,.03*s,'rgba(255,255,255,.75)');
+  if(on)e.lights.push({x:cx,y:cy-.32*s,r:s*1.5});
+}
+function fence(c,cx,cy,s,e){
+  c.fillStyle='#fffaf0';c.strokeStyle='#cbbf9f';c.lineWidth=1;
+  for(let i=-2;i<=2;i++){rr(c,cx+i*.15*s-.04*s,cy-.1*s,.08*s,.34*s,[3,3,0,0]);c.fill();c.stroke()}
+  c.fillStyle='#e6dcc0';c.fillRect(cx-.36*s,cy,.72*s,.05*s);c.fillRect(cx-.36*s,cy+.14*s,.72*s,.05*s);
+  if(e.season===3){c.fillStyle='#fff';for(let i=-2;i<=2;i++)c.fillRect(cx+i*.15*s-.04*s,cy-.13*s,.08*s,.04*s)}
+}
+function pond(c,cx,cy,s,e,t){
+  const ice=e.season===3;
+  if(ice)c.fillStyle='#cfe6ee';else{const pg=c.createRadialGradient(cx-.12*s,cy-.06*s,.05*s,cx,cy+.04*s,.45*s);pg.addColorStop(0,'#7fd0ef');pg.addColorStop(1,'#2f8fc4');c.fillStyle=pg}
+  c.beginPath();c.ellipse(cx,cy+.04*s,.4*s,.3*s,0,0,7);c.fill();
+  if(!ice){c.fillStyle=`rgba(255,255,255,${.35+.3*Math.sin(t*2.4)})`;c.beginPath();c.ellipse(cx-.16*s,cy-.08*s,.09*s,.03*s,-.4,0,7);c.fill()}
+  c.strokeStyle=ice?'#fff':'rgba(255,255,255,.55)';c.lineWidth=.03*s;c.beginPath();c.ellipse(cx,cy+.04*s,.4*s,.3*s,0,0,7);c.stroke();
+  if(!ice){const r=((t*.5)%1)*.2*s;c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=2;c.beginPath();c.ellipse(cx-.08*s,cy,r,r*.7,0,0,7);c.stroke();
+    if(e.season===1){circ(c,cx+.14*s,cy+.1*s,.07*s,'#3f9a4a');circ(c,cx+.14*s,cy+.1*s,.025*s,'#ff9bbb')}}
+}
+function tent(c,cx,cy,s,e,t){
+  sh(c,cx,cy,s,1.3);c.fillStyle='#e8743b';c.beginPath();c.moveTo(cx,cy-.3*s);c.lineTo(cx+.36*s,cy+.28*s);c.lineTo(cx-.36*s,cy+.28*s);c.fill();
+  c.fillStyle='#f7a15f';c.beginPath();c.moveTo(cx,cy-.3*s);c.lineTo(cx+.36*s,cy+.28*s);c.lineTo(cx+.08*s,cy+.28*s);c.fill();
+  c.fillStyle='#5a2d14';c.beginPath();c.moveTo(cx,cy-.02*s);c.lineTo(cx+.12*s,cy+.28*s);c.lineTo(cx-.12*s,cy+.28*s);c.fill();
+  const fw=Math.sin((t||0)*5)*.02*s;c.strokeStyle='#8a5a34';c.lineWidth=Math.max(1.5,.02*s);c.beginPath();c.moveTo(cx,cy-.3*s);c.lineTo(cx,cy-.44*s);c.stroke();
+  c.fillStyle='#ffd35c';c.beginPath();c.moveTo(cx,cy-.44*s);c.lineTo(cx+.15*s,cy-.4*s+fw);c.lineTo(cx,cy-.35*s);c.fill();
+}
+function fountain(c,cx,cy,s,e,t){
+  sh(c,cx,cy,s,1.3);c.fillStyle='#b9c3c8';c.beginPath();c.ellipse(cx,cy+.1*s,.4*s,.26*s,0,0,7);c.fill();
+  c.fillStyle=e.season===3?'#dff0f5':'#58b9e6';c.beginPath();c.ellipse(cx,cy+.08*s,.33*s,.2*s,0,0,7);c.fill();
+  c.fillStyle='#b9c3c8';c.fillRect(cx-.04*s,cy-.2*s,.08*s,.26*s);
+  if(e.season!==3)for(let i=0;i<8;i++){const p=((t*.9+i/8)%1),a=(i/8-.5)*2;circ(c,cx+a*.22*s*p,cy-.22*s+(p*p*.5-.28*p)*s*.9,.025*s,'rgba(160,220,255,.9)')}
+}
+function windmill(c,cx,cy,s,e,t){
+  sh(c,cx,cy,s,1.2);c.fillStyle='#e9dcc3';c.beginPath();c.moveTo(cx-.16*s,cy+.3*s);c.lineTo(cx-.1*s,cy-.14*s);c.lineTo(cx+.1*s,cy-.14*s);c.lineTo(cx+.16*s,cy+.3*s);c.fill();
+  c.fillStyle='#c4573b';c.beginPath();c.moveTo(cx-.14*s,cy-.14*s);c.lineTo(cx,cy-.3*s);c.lineTo(cx+.14*s,cy-.14*s);c.fill();
+  c.save();c.translate(cx,cy-.14*s);c.rotate(t*.8);c.fillStyle='#fffaf0';c.strokeStyle='#bfae8a';
+  for(let i=0;i<4;i++){c.rotate(Math.PI/2);c.fillRect(-.02*s,0,.04*s,.34*s);rr(c,.02*s,.06*s,.1*s,.26*s,2);c.fill();c.stroke()}
+  c.restore();circ(c,cx,cy-.14*s,.04*s,'#6b4528');
+  c.fillStyle='#8a5a34';rr(c,cx-.05*s,cy+.13*s,.1*s,.17*s,[4,4,0,0]);c.fill();
+  c.fillStyle=e.light<.6?'#ffd966':'#9fd3ea';c.fillRect(cx-.035*s,cy-.02*s,.07*s,.07*s);
+}
+function house(c,cx,cy,s,e){
+  sh(c,cx,cy,s,1.4);c.fillStyle='#f6ead0';rr(c,cx-.3*s,cy-.06*s,.6*s,.38*s,4);c.fill();
+  if(e.season===3)c.fillStyle='#f4f8fa';else{const rg=c.createLinearGradient(cx,cy-.34*s,cx,cy-.02*s);rg.addColorStop(0,'#ef7355');rg.addColorStop(1,'#c9452f');c.fillStyle=rg}
+  c.beginPath();c.moveTo(cx-.38*s,cy-.04*s);c.lineTo(cx,cy-.34*s);c.lineTo(cx+.38*s,cy-.04*s);c.fill();
+  c.strokeStyle='rgba(255,255,255,.4)';c.lineWidth=Math.max(1.5,.02*s);c.beginPath();c.moveTo(cx-.3*s,cy-.1*s);c.lineTo(cx,cy-.33*s);c.stroke();
+  if(e.season===3){c.fillStyle='#e2574a';c.fillRect(cx-.38*s,cy-.05*s,.76*s,.025*s)}
+  c.fillStyle='#8a5a34';rr(c,cx-.06*s,cy+.12*s,.12*s,.2*s,[4,4,0,0]);c.fill();circ(c,cx+.035*s,cy+.23*s,.014*s,'#ffd35c');
+  [-.24,.14].forEach(dx=>{c.fillStyle='#fffaf0';c.fillRect(cx+(dx-.012)*s,cy+.028*s,.124*s,.124*s);c.fillStyle=e.light<.6?'#ffd966':'#9fd3ea';c.fillRect(cx+dx*s,cy+.04*s,.1*s,.1*s);c.strokeStyle='rgba(120,90,60,.55)';c.lineWidth=Math.max(1,.012*s);c.beginPath();c.moveTo(cx+(dx+.05)*s,cy+.04*s);c.lineTo(cx+(dx+.05)*s,cy+.14*s);c.moveTo(cx+dx*s,cy+.09*s);c.lineTo(cx+(dx+.1)*s,cy+.09*s);c.stroke()});
+  c.fillStyle='rgba(150,140,120,.55)';[0,1].forEach(i=>{c.beginPath();c.ellipse(cx+(i?.03:-.02)*s,cy+(.37+i*.09)*s,.07*s,.028*s,0,0,7);c.fill()});
+  if(e.light<.6)e.lights.push({x:cx,y:cy+.1*s,r:s*1.2});
+  c.fillStyle='#8a4a3a';c.fillRect(cx+.16*s,cy-.3*s,.07*s,.14*s);
+  if(e.season===3||e.weather==='snow'){}
+}
+window.ITEMS=[
+  {id:'tree',n:'大树',cost:12,lvl:1,d:tree},
+  {id:'flower',n:'花丛',cost:8,lvl:1,d:flower},
+  {id:'bush',n:'灌木',cost:6,lvl:1,d:bush},
+  {id:'fence',n:'篱笆',cost:5,lvl:1,d:fence},
+  {id:'bench',n:'长椅',cost:22,lvl:1,d:bench},
+  {id:'lamp',n:'路灯',cost:30,lvl:2,d:lamp},
+  {id:'pond',n:'小池塘',cost:45,lvl:2,d:pond},
+  {id:'tent',n:'帐篷',cost:70,lvl:3,d:tent},
+  {id:'fountain',n:'喷泉',cost:130,lvl:4,d:fountain},
+  {id:'windmill',n:'风车',cost:160,lvl:4,d:windmill},
+  {id:'sakura',n:'樱花树',cost:35,lvl:1,season:0,d:(c,x,y,s,e,t)=>tree(c,x,y,s,e,t,'sakura')},
+  {id:'sunflower',n:'向日葵',cost:20,lvl:1,season:1,d:sunflower},
+  {id:'maple',n:'枫树',cost:35,lvl:1,season:2,d:(c,x,y,s,e,t)=>tree(c,x,y,s,e,t,'maple')},
+  {id:'snowman',n:'雪人',cost:25,lvl:1,season:3,d:snowman}
+];
+window.SEASON_NAMES=['春','夏','秋','冬'];
+const IT={};ITEMS.forEach(i=>IT[i.id]=i);IT.house={d:house};
+
+/* ---------- 粒子：雨、雪、花瓣、落叶、萤火虫 ---------- */
+let P=[];
+function spawn(kind,W){
+  const r=Math.random;
+  if(kind==='rain')return{k:kind,x:r()*W,y:-10,vx:-60,vy:620+r()*200,s:1};
+  if(kind==='snow')return{k:kind,x:r()*W,y:-10,vx:(r()-.5)*30,vy:50+r()*60,s:2+r()*2.5,p:r()*6};
+  if(kind==='petal')return{k:kind,x:r()*W,y:-10,vx:20+r()*30,vy:35+r()*25,s:3+r()*2,p:r()*6,col:'#f9bfd3'};
+  if(kind==='leaf')return{k:kind,x:r()*W,y:-10,vx:15+r()*30,vy:40+r()*30,s:4+r()*2,p:r()*6,col:['#e0782a','#c8431f','#e8b030'][Math.floor(r()*3)]};
+  return{k:'fly',x:r()*W,y:r()*W,vx:0,vy:0,s:2.2,p:r()*6};
+}
+function particles(c,env,W,dt,t){
+  const want={rain:env.weather==='rain'?120:0,snow:env.weather==='snow'?90:0,
+    petal:env.season===0&&env.weather==='clear'?16:0,leaf:env.season===2&&env.weather!=='rain'?14:0,
+    fly:env.season===1&&env.light<.5?18:0};
+  for(const k in want){const n=P.filter(p=>p.k===k).length;if(n<want[k]&&Math.random()<.5)P.push(spawn(k,W));}
+  P=P.filter(p=>!(want[p.k]===0));
+  for(const p of P){
+    if(p.k==='fly'){p.x+=Math.cos(t*.7+p.p)*18*dt;p.y+=Math.sin(t*.9+p.p*2)*14*dt;}
+    else{p.x+=p.vx*dt+(p.k==='rain'?0:Math.sin(t*2+p.p)*12*dt);p.y+=p.vy*dt}
+    if(p.y>W+10||p.x>W+20||p.x<-20){Object.assign(p,spawn(p.k,W));if(p.k==='fly'){}}
+    if(p.k==='rain'){c.strokeStyle='rgba(190,215,255,.75)';c.lineWidth=1.5;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p.x+p.vx*.025,p.y-p.vy*.025);c.stroke()}
+    else if(p.k==='fly'){const a=.5+.5*Math.sin(t*3+p.p);c.fillStyle=`rgba(255,240,120,${.35+.6*a})`;c.beginPath();c.arc(p.x,p.y,p.s+a*1.5,0,7);c.fill()}
+    else{c.fillStyle=p.k==='snow'?'#fff':p.col;c.beginPath();c.ellipse(p.x,p.y,p.s,p.k==='snow'?p.s:p.s*.6,p.p+t,0,7);c.fill()}
+  }
+}
+
+/* ---------- 主绘制 ---------- */
+window.Scene={N,
+  drawItem(c,id,cx,cy,s,env,t){env.lights=env.lights||[];IT[id].d(c,cx,cy,s,env,t)},
+  draw(c,st,env,t,dt,ch,tool,hoverOK){
+    const W=c.canvas.width,T=W/N,se=env.season,L=env.light;env.lights=[];
+    c.clearRect(0,0,W,W);
+    const sg=c.createLinearGradient(0,0,0,W);
+    sg.addColorStop(0,mix('#0d2148',mix(SEA[se],'#ffffff',.3),.25+L*.75));
+    sg.addColorStop(.55,mix('#14305a',SEA[se],L));
+    sg.addColorStop(1,mix('#0a1836',mix(SEA[se],'#0b5f86',.45),.25+L*.75));
+    c.fillStyle=sg;c.fillRect(0,0,W,W);
+    // 星星（夜里在海面上闪烁，陆地会盖住岛上的部分）
+    if(L<.55)for(let i=0;i<80;i++){const sx=hash(i,7,1)*W,sy=hash(3,i,2)*W,tw=.35+.65*Math.abs(Math.sin(t*1.6+i*1.7));
+      c.fillStyle=`rgba(255,255,240,${Math.min(.9,(0.55-L)*1.5*tw)})`;c.beginPath();c.arc(sx,sy,.8+hash(i,i,3)*1.7,0,7);c.fill()}
+    // 太阳 / 月亮光晕（右上角海面，岛屿开垦不到的角落）
+    const sunX=W*.88,sunY=W*.1;
+    if(L>.25){const og=c.createRadialGradient(sunX,sunY,0,sunX,sunY,W*.36);
+      og.addColorStop(0,`rgba(255,216,120,${.5*L})`);og.addColorStop(1,'rgba(255,216,120,0)');c.fillStyle=og;c.fillRect(0,0,W,W);
+      const sd=c.createRadialGradient(sunX-W*.015,sunY-W*.015,0,sunX,sunY,W*.048);
+      sd.addColorStop(0,'#fff9dd');sd.addColorStop(1,'#ffd35c');circ(c,sunX,sunY,W*.045,sd)}
+    if(L<.75){const mg=c.createRadialGradient(sunX,sunY,0,sunX,sunY,W*.3);
+      mg.addColorStop(0,`rgba(195,218,255,${.42*(1-L)})`);mg.addColorStop(1,'rgba(195,218,255,0)');c.fillStyle=mg;c.fillRect(0,0,W,W);
+      circ(c,sunX,sunY,W*.04,'#f2f6ff');circ(c,sunX-W*.013,sunY-W*.008,W*.009,'#d7e1f2');circ(c,sunX+W*.014,sunY+W*.012,W*.007,'#d7e1f2');circ(c,sunX+W*.006,sunY-W*.018,W*.005,'#d7e1f2')}
+    // 海浪
+    c.lineWidth=2;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      if(st.land[y][x])continue;
+      for(let k=0;k<2;k++){const hx=hash(x,y,k),hy=hash(y,x,k+3);
+        const a=.15+.25*Math.sin(t*1.2+hx*9);c.strokeStyle=`rgba(255,255,255,${a*(.4+L*.6)})`;
+        c.beginPath();c.arc(x*T+T*(.2+.6*hx),y*T+T*(.2+.6*hy),T*.1,3.6,5.8);c.stroke()}
+    }
+    for(let i=0;i<52;i++){const px=hash(i,11,5)*W,py=hash(13,i,6)*W,tw=Math.sin(t*2.2+i*2.39);
+      if(tw<.25)continue;const a=(tw-.25)*.75*(.35+L*.65),r=2.5+3*tw;
+      c.strokeStyle=`rgba(255,255,255,${a})`;c.lineWidth=1.4;c.lineCap='round';c.beginPath();
+      c.moveTo(px-r,py);c.lineTo(px+r,py);c.moveTo(px,py-r);c.lineTo(px,py+r);c.stroke()}
+    const land=(x,y)=>x>=0&&y>=0&&x<N&&y<N&&st.land[y][x];
+    const sand=mix('#3a3f52',SAND[se],.35+L*.65),g1=mix('#2a4a3a',GRASS[se],.4+L*.6);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      if(!st.land[y][x])continue;
+      const u=land(x,y-1),d=land(x,y+1),l=land(x-1,y),r=land(x+1,y),R=T*.38,m=T*.13;
+      const rad=[(!u&&!l)?R:0,(!u&&!r)?R:0,(!d&&!r)?R:0,(!d&&!l)?R:0];
+      c.fillStyle=sand;rr(c,x*T-(l?1:0),y*T-(u?1:0),T+(l?1:0)+(r?1:0)+0,T+(u?1:0)+(d?1:0),rad);c.fill();
+      const gx=x*T+(l?0:m),gy=y*T+(u?0:m),gw=T-(l?0:m)-(r?0:m)+(r?1:0),gh=T-(u?0:m)-(d?0:m)+(d?1:0);
+      c.fillStyle=g1;rr(c,gx-(l?1:0),gy-(u?1:0),gw+(l?1:0),gh+(u?1:0),rad.map(v=>v?v*.7:0));c.fill();
+      if((x+y)%2===0){c.fillStyle=se===3?'rgba(120,160,190,.07)':'rgba(255,255,230,.07)';rr(c,gx-(l?1:0),gy-(u?1:0),gw+(l?1:0),gh+(u?1:0),rad.map(v=>v?v*.7:0));c.fill()}
+    }
+    // 海岸泡沫：沿着靠海的沙滩边轻轻起伏
+    c.strokeStyle=`rgba(255,255,255,${(.3+.18*Math.sin(t*2))*(.4+L*.6)})`;c.lineWidth=2.5;c.lineCap='round';
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!st.land[y][x])continue;const wob=Math.sin(t*2+x*1.3+y)*1.6;
+      c.beginPath();
+      if(!land(x,y-1)){c.moveTo(x*T+5,y*T+3.5+wob);c.quadraticCurveTo(x*T+T/2,y*T+1.5+wob,(x+1)*T-5,y*T+3.5+wob)}
+      if(!land(x,y+1)){c.moveTo(x*T+5,(y+1)*T-3.5-wob);c.quadraticCurveTo(x*T+T/2,(y+1)*T-1.5-wob,(x+1)*T-5,(y+1)*T-3.5-wob)}
+      if(!land(x-1,y)){c.moveTo(x*T+3.5+wob,y*T+5);c.quadraticCurveTo(x*T+1.5+wob,y*T+T/2,x*T+3.5+wob,(y+1)*T-5)}
+      if(!land(x+1,y)){c.moveTo((x+1)*T-3.5-wob,y*T+5);c.quadraticCurveTo((x+1)*T-1.5-wob,y*T+T/2,(x+1)*T-3.5-wob,(y+1)*T-5)}
+      c.stroke()}
+    c.fillStyle=mix('#1f3a30',GRASS2[se],.4+L*.6);
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(!st.land[y][x])continue;
+      for(let k=0;k<3;k++){const px=x*T+T*(.2+.6*hash(x,y,k)),py=y*T+T*(.2+.6*hash(y,x,k+7));
+        c.beginPath();c.ellipse(px,py,T*.06,T*.025,0,0,7);c.fill()}
+      if(se<3){c.strokeStyle=mix('#1f3a30',GRASS2[se],.25+L*.6);c.lineWidth=1.4;c.lineCap='round';
+        for(let k=0;k<5;k++){const px=x*T+T*(.14+.72*hash(x*3,y,k+11)),py=y*T+T*(.2+.68*hash(y*3,x,k+17)),sw=Math.sin(t*1.8+px*.05)*1.6;
+          c.beginPath();c.moveTo(px,py);c.quadraticCurveTo(px+sw,py-T*.05,px+sw*1.6,py-T*.09);c.stroke()}}
+      if(se<2&&hash(x,y,23)>.68){const px=x*T+T*(.25+.5*hash(x,y,29)),py=y*T+T*(.3+.45*hash(y,x,31));
+        circ(c,px,py,2.6,se===0?'#ffb7cf':'#fff3b0');circ(c,px,py,1.1,'#f2a03d')}}
+    // 物件（按行排序，小人也参与排序）
+    const list=[];
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const id=st.items[y][x];if(id==='house')list.push({y:y+.5,f:()=>IT[id].d(c,x*T+T/2,y*T+T/2,T,env,t)});else if(id)list.push({y:y+.5,f:()=>{c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(x*T+T/2,y*T+T*.78,T*.42,T*.16,0,0,7);c.fill();c.strokeStyle='rgba(23,59,42,.55)';c.lineWidth=2;c.stroke();IT[id].d(c,x*T+T/2,y*T+T/2,T*1.55,env,t)}})}
+    list.push({y:ch.y+.5,f:()=>this.char(c,ch,T,t)});
+    list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
+    if(env.weather!=='rain')for(let i=0;i<3;i++){
+      const cxx=((t*(7+i*2.5)+i*W*.48)%(W*1.55))-W*.28,cyy=W*(.16+i*.32)+Math.sin(t*.3+i*2)*9;
+      c.fillStyle=`rgba(28,58,78,${.05+.07*L})`;
+      [[0,0,.15],[.11,.02,.11],[-.11,.025,.1]].forEach(p=>{c.beginPath();c.ellipse(cxx+p[0]*W+15,cyy+p[1]*W+19,p[2]*W,p[2]*W*.42,0,0,7);c.fill()});
+      c.fillStyle=`rgba(255,255,255,${.05+.11*L})`;
+      [[0,0,.15],[.11,.02,.11],[-.11,.025,.1]].forEach(p=>{c.beginPath();c.ellipse(cxx+p[0]*W,cyy+p[1]*W,p[2]*W,p[2]*W*.42,0,0,7);c.fill()})}
+    // 工具提示
+    c.lineWidth=3;
+    if(tool==='expand'){c.strokeStyle=`rgba(255,255,255,${.55+.35*Math.sin(t*4)})`;c.setLineDash([8,6]);
+      for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++)if(!st.land[y][x]&&(land(x-1,y)||land(x+1,y)||land(x,y-1)||land(x,y+1))){rr(c,x*T+4,y*T+4,T-8,T-8,10);c.stroke()}
+      c.setLineDash([])}
+    else if(tool&&tool!=='remove'){c.strokeStyle=`rgba(255,255,255,${.5+.3*Math.sin(t*4)})`;c.setLineDash([6,6]);
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(st.land[y][x]&&!st.items[y][x]){rr(c,x*T+6,y*T+6,T-12,T-12,8);c.stroke()}c.setLineDash([])}
+    else if(tool==='remove'){c.strokeStyle='rgba(255,90,90,.9)';
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(st.items[y][x]){rr(c,x*T+5,y*T+5,T-10,T-10,8);c.stroke()}}
+    particles(c,env,W,dt,t);
+    // 夜色
+    if(L<1){c.fillStyle=`rgba(14,24,70,${.58*(1-L)})`;c.fillRect(0,0,W,W)}
+    if(env.weather!=='clear'){c.fillStyle=`rgba(90,100,120,${env.weather==='rain'?.16:.08})`;c.fillRect(0,0,W,W)}
+    // 灯光
+    if(L<.7)for(const o of env.lights){const g=c.createRadialGradient(o.x,o.y,0,o.x,o.y,o.r);
+      g.addColorStop(0,`rgba(255,226,140,${.75*(1-L)})`);g.addColorStop(1,'rgba(255,226,140,0)');c.fillStyle=g;c.fillRect(o.x-o.r,o.y-o.r,o.r*2,o.r*2)}
+    if(L>.12&&L<.88){c.fillStyle=`rgba(255,138,66,${.13*(1-Math.abs(L-.5)*2)})`;c.fillRect(0,0,W,W)}
+    const vg=c.createRadialGradient(W/2,W/2,W*.42,W/2,W/2,W*.78);
+    vg.addColorStop(0,'rgba(8,28,38,0)');vg.addColorStop(1,'rgba(8,28,38,.17)');c.fillStyle=vg;c.fillRect(0,0,W,W);
+  },
+  char(c,ch,T,t){
+    const x=(ch.x+.5)*T,y=(ch.y+.5)*T,b=ch.moving?Math.abs(Math.sin(t*9))*T*.04:0;
+    c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x,y+T*.26,T*.14,T*.05,0,0,7);c.fill();
+    c.fillStyle='#ef6f5a';rr(c,x-T*.1,y-T*.02-b,T*.2,T*.26,[T*.08,T*.08,T*.03,T*.03]);c.fill();
+    circ(c,x,y-T*.12-b,T*.11,'#ffd9b0');c.fillStyle='#5a3a24';c.beginPath();c.arc(x,y-T*.14-b,T*.11,3.2,6.2);c.fill();
+    circ(c,x-T*.04,y-T*.11-b,T*.014,'#222');circ(c,x+T*.04,y-T*.11-b,T*.014,'#222');
+    circ(c,x-T*.07,y-T*.07-b,T*.022,'rgba(255,140,140,.55)');circ(c,x+T*.07,y-T*.07-b,T*.022,'rgba(255,140,140,.55)');
+    c.strokeStyle='#8a4a34';c.lineWidth=Math.max(1.2,T*.014);c.lineCap='round';c.beginPath();c.arc(x,y-T*.085-b,T*.035,.35,2.79);c.stroke();
+    c.strokeStyle='rgba(255,225,190,.6)';c.beginPath();c.arc(x-T*.02,y-T*.15-b,T*.07,3.6,4.9);c.stroke();
+    c.fillStyle='#4a5a6a';c.beginPath();c.ellipse(x-T*.055,y+T*.245-b*.4,T*.045,T*.022,0,0,7);c.fill();
+    c.beginPath();c.ellipse(x+T*.055,y+T*.245-b*.4,T*.045,T*.022,0,0,7);c.fill();
+  }
+};
+})();
+
+</script>
+<script>
+/* 知识小岛：游戏逻辑与界面 */
+(function(){
+const N=Scene.N,KEY='knowledge-island.v1';
+const $=id=>document.getElementById(id);
+const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+function h(tag,attrs,...kids){
+  const e=document.createElement(tag);
+  for(const k in(attrs||{})){
+    if(k==='class')e.className=attrs[k];
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),attrs[k]);
+    else if(attrs[k]!==false&&attrs[k]!=null)e.setAttribute(k,attrs[k]);
+  }
+  kids.flat().forEach(c=>{if(c!=null)e.append(c.nodeType?c:document.createTextNode(c))});
+  return e;
+}
+
+/* ---------- 存档 ---------- */
+function fresh(){
+  const land=Array.from({length:N},()=>Array(N).fill(false)),items=Array.from({length:N},()=>Array(N).fill(null));
+  for(let y=4;y<=6;y++)for(let x=4;x<=6;x++)land[y][x]=true;
+  items[5][5]='house';
+  return{land,items,bells:50,grade:3,name:'我的小岛',stats:{ans:0,ok:0,streak:0,best:0,day:''}};
+}
+let S=fresh(),preview={season:'real',phase:'real',weather:'real'};
+function load(){
+  try{
+    const r=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(r&&r.land&&r.land.length===N&&r.items&&r.items.length===N)S=Object.assign(fresh(),r);
+  }catch(e){}
+}
+let saveT=0;
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},200)}
+
+/* ---------- 现实时间 → 季节 / 昼夜 / 天气 ---------- */
+function env(){
+  const d=new Date(),m=d.getMonth();
+  let se=m>=2&&m<=4?0:m>=5&&m<=7?1:m>=8&&m<=10?2:3;
+  if(preview.season!=='real')se=+preview.season;
+  const rise=[6,5.5,6.2,7][se],set=[18.5,19,17.8,17][se];
+  let hr=d.getHours()+d.getMinutes()/60+d.getSeconds()/3600;
+  if(preview.phase==='day')hr=12;else if(preview.phase==='dusk')hr=set;else if(preview.phase==='night')hr=1;
+  let light=1;
+  if(hr<rise-.5||hr>set+.5)light=0;else if(hr<rise+.5)light=hr-(rise-.5);else if(hr>set-.5)light=set+.5-hr;
+  const key=d.getFullYear()+'-'+(m+1)+'-'+d.getDate();let n=0;
+  for(const ch of key)n=(n*31+ch.charCodeAt(0))%1000;
+  const roll=n%100;
+  let weather=se===3?(roll<35?'snow':'clear'):(roll<20?'rain':'clear');
+  if(preview.weather!=='real')weather=preview.weather;
+  return{season:se,light,weather,hour:hr,date:d,phase:light>.8?'白天':light>.3?'黄昏':'夜晚'};
+}
+const WTXT={clear:'晴',rain:'下雨',snow:'下雪'};
+
+/* ---------- 岛屿数据 ---------- */
+const landCount=()=>S.land.flat().filter(Boolean).length;
+const itemCount=()=>S.items.flat().filter(v=>v&&v!=='house').length;
+const LV=[0,6,16,32,56,90],LN=['荒芜小岛','绿意小岛','花园岛','乐园岛','梦幻岛','传说之岛'];
+const score=()=>(landCount()-9)*2+itemCount();
+function level(){const s=score();let l=0;LV.forEach((v,i)=>{if(s>=v)l=i});return l+1}
+const expandCost=()=>40+8*(landCount()-9);
+const itemById=id=>ITEMS.find(i=>i.id===id);
+const EMOJI={tree:'🌳',flower:'🌸',bush:'🌿',fence:'🪵',bench:'🪑',lamp:'💡',pond:'💧',tent:'⛺',fountain:'⛲',windmill:'🎡',sakura:'🌸',sunflower:'🌻',maple:'🍁',snowman:'⛄'};
+function renderMarkers(){
+  const box=document.getElementById('markers');if(!box)return;box.replaceChildren();
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const id=S.items[y][x];if(!id||id==='house')continue;
+    const d=document.createElement('div');d.className='mk';
+    d.style.left=((x+.5)/N*100)+'%';d.style.top=((y+.5)/N*100)+'%';
+    d.textContent=EMOJI[id]||'⭐';
+    const lab=document.createElement('small');lab.textContent=itemById(id)?itemById(id).n:id;d.append(lab);
+    box.append(d);}
+}
+let lastLv=level(),tool=null,highlight=null;
+
+/* ---------- 顶部界面 ---------- */
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)}
+function updateUI(){
+  renderMarkers();
+  const e=env(),l=level();
+  const bel=$('bells');
+  if(updateUI._b!==undefined&&updateUI._b!==S.bells){const pill=bel.parentElement;pill.classList.remove('pop');void pill.offsetWidth;pill.classList.add('pop')}
+  updateUI._b=S.bells;bel.textContent=S.bells;
+  $('lvl').textContent='Lv.'+l;
+  $('nm').textContent=S.name+' · '+LN[l-1];
+  const lo=LV[l-1],hi=LV[l]??LV[LV.length-1]+1;
+  $('prog').style.width=Math.min(100,(score()-lo)/(hi-lo)*100)+'%';
+  const bar=$('tool');
+  if(!tool)bar.hidden=true;
+  else{
+    bar.hidden=false;
+    $('toolTxt').textContent=tool==='expand'?`开垦：点虚线格子，每格 ${expandCost()} 铃钱`
+      :tool==='remove'?'收起物件：点击物件，返还一半铃钱'
+      :`放置${itemById(tool).n}：点空草地，每个 ${itemById(tool).cost} 铃钱`;
+  }
+  if(l>lastLv){toast('岛屿升级啦！'+LN[l-1]);}
+  lastLv=l;
+}
+function tick(){
+  const e=env(),d=e.date,p=n=>String(n).padStart(2,'0');
+  $('clock').textContent=p(d.getHours())+':'+p(d.getMinutes());
+  const w=['日','一','二','三','四','五','六'][d.getDay()];
+  const pv=preview.season!=='real'||preview.phase!=='real'||preview.weather!=='real';
+  $('date').textContent=`${d.getMonth()+1}月${d.getDate()}日 周${w} · ${e.phase} · ${WTXT[e.weather]}${pv?'（预览）':''}`;
+  $('season').textContent=SEASON_NAMES[e.season]+'天';
+}
+
+/* ---------- 小人 ---------- */
+const ch={x:5,y:6,tx:5,ty:6,wait:1,moving:false};
+function stepChar(dt){
+  if(ch.wait>0){ch.wait-=dt;ch.moving=false;return}
+  const dx=ch.tx-ch.x,dy=ch.ty-ch.y,d=Math.hypot(dx,dy);
+  if(d<.05){ch.wait=1+Math.random()*2.5;
+    const spots=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(S.land[y][x]&&!S.items[y][x])spots.push([x,y]);
+    if(spots.length){const s=spots[rnd(0,spots.length-1)];ch.tx=s[0];ch.ty=s[1]}return}
+  const sp=1.1*dt,nx=ch.x+dx/d*sp,ny=ch.y+dy/d*sp,ix=Math.round(nx),iy=Math.round(ny);
+  if(S.land[iy]&&S.land[iy][ix]&&!(S.items[iy][ix]&&S.items[iy][ix]!=='house'?false:false)){ch.x=nx;ch.y=ny;ch.moving=true}
+  else{ch.tx=Math.round(ch.x);ch.ty=Math.round(ch.y);ch.moving=false}
+}
+
+/* ---------- 画面循环 ---------- */
+const cv=$('c'),ctx=cv.getContext('2d');cv.width=cv.height=660;
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(.1,(now-last)/1000);last=now;
+  stepChar(dt);
+  Scene.draw(ctx,S,env(),now/1000,dt,ch,tool);
+  const fb=document.getElementById('fallback');if(fb&&fb.style.display!=='none')fb.style.display='none';
+  if(highlight&&now<highlight.until){const T=660/N,cx=(highlight.x+.5)*T,cy=(highlight.y+.5)*T,r=T*(.42+.08*Math.sin(now/140));
+    ctx.save();ctx.strokeStyle='#ffcf3f';ctx.lineWidth=6;ctx.shadowColor='rgba(255,180,0,.9)';ctx.shadowBlur=14;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();ctx.fillStyle='#fff3b0';ctx.font='bold 28px sans-serif';ctx.textAlign='center';
+    ctx.fillText('★',cx,cy-T*.48);
+    if(highlight.label){ctx.font='bold 22px sans-serif';const w=ctx.measureText(highlight.label).width+28;
+      ctx.fillStyle='rgba(20,40,32,.88)';ctx.beginPath();ctx.roundRect(cx-w/2,cy-T*1.02,w,34,17);ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillText(highlight.label,cx,cy-T*1.02+24)}
+    ctx.restore()}else highlight=null;
+  requestAnimationFrame(frame);
+}
+
+/* ---------- 点击小岛 ---------- */
+cv.addEventListener('pointerdown',ev=>{
+  const r=cv.getBoundingClientRect(),x=Math.floor((ev.clientX-r.left)/r.width*N),y=Math.floor((ev.clientY-r.top)/r.height*N);
+  if(x<0||y<0||x>=N||y>=N)return;
+  const land=S.land[y][x],it=S.items[y][x];
+  if(tool==='expand'){
+    const adj=[[1,0],[-1,0],[0,1],[0,-1]].some(d=>S.land[y+d[1]]&&S.land[y+d[1]][x+d[0]]);
+    if(land||!adj||x<1||y<1||x>N-2||y>N-2){toast('只能开垦小岛旁边的格子');return}
+    const c=expandCost();
+    if(S.bells<c){toast(`还差 ${c-S.bells} 铃钱，去答题赚吧`);return}
+    S.bells-=c;S.land[y][x]=true;highlight={x,y,until:performance.now()+3500};toast('开垦成功！★');Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);
+  }else if(tool==='remove'){
+    if(!it||it==='house'){toast('点击要收起的物件');return}
+    const b=Math.floor(itemById(it).cost/2);S.bells+=b;S.items[y][x]=null;toast(`收起了，返还 ${b} 铃钱`);
+  }else if(tool){
+    if(!land||it){toast('请点空的草地');return}
+    const t=itemById(tool);
+    if(S.bells<t.cost){toast(`还差 ${t.cost-S.bells} 铃钱，去答题赚吧`);return}
+    S.bells-=t.cost;S.items[y][x]=tool;highlight={x,y,label:t.n,until:performance.now()+6000};toast('已放置'+t.n+' ★');Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);
+  }else if(it){toast(it==='house'?(S.name+'的小屋'):itemById(it).n);}
+  else if(!land){toast('点“开垦”可以扩大小岛');}
+  save();updateUI();
+});
+$('toolDone').addEventListener('click',()=>{tool=null;updateUI()});
+
+/* ---------- 弹层 ---------- */
+const sheet=$('sheet'),card=$('card');
+function open(...kids){card.replaceChildren(...kids);sheet.hidden=false;card.scrollTop=0}
+function close(){sheet.hidden=true;card.replaceChildren();updateUI()}
+sheet.addEventListener('pointerdown',e=>{if(e.target===sheet)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)close()});
+
+/* ---------- 答题 ---------- */
+let sub='all',recent=[];
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(0,i);[a[i],a[j]]=[a[j],a[i]]}return a}
+function pick(){
+  const keys=Object.keys(SUBJECTS),k=sub==='all'?keys[rnd(0,keys.length-1)]:sub;
+  let q;
+  if(k==='ma'){q=genMath(Math.max(1,S.grade-rnd(0,1)))}
+  else{
+    let pool=BANK.map((b,i)=>[b,i]).filter(([b,i])=>b[0]===k&&Math.abs(b[1]-S.grade)<=1);
+    const fresh=pool.filter(([b,i])=>!recent.includes(i));if(fresh.length)pool=fresh;
+    if(!pool.length)pool=BANK.map((b,i)=>[b,i]).filter(([b])=>b[0]===k);
+    const [b,i]=pool[rnd(0,pool.length-1)];recent.push(i);if(recent.length>30)recent.shift();q=b;
+  }
+  const opts=shuffle([q[3],...q[4]]);
+  return{k,q:q[2],opts,ans:opts.indexOf(q[3]),right:q[3],exp:q[5]};
+}
+function today(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
+function quiz(){
+  const q=pick(),st=S.stats;
+  const chips=h('div',{class:'row'},[['all','全部'],...Object.keys(SUBJECTS).map(k=>[k,SUBJECTS[k].n])].map(([k,n])=>
+    h('button',{class:'pill'+(sub===k?' on':''),onclick:()=>{sub=k;quiz()}},n)));
+  const box=h('div',{class:'opts'}),fb=h('div',{class:'fb',hidden:true}),acts=h('div',{class:'acts',hidden:true},
+    h('button',{class:'alt',onclick:close},'回小岛'),h('button',{onclick:quiz},'下一题'));
+  q.opts.forEach((o,i)=>{
+    const b=h('button',{class:'opt',onclick:()=>{
+      box.classList.add('done');st.ans++;
+      let msg;
+      if(i===q.ans){
+        st.ok++;st.streak++;st.best=Math.max(st.best,st.streak);
+        const base=8+S.grade*2,bonus=Math.min(st.streak-1,5)*2,first=st.day!==today()?20:0;
+        const got=base+bonus+first;S.bells+=got;st.day=today();
+        b.classList.add('ok');
+        msg=`答对了！+${got} 铃钱`+(bonus?`（连对奖励 +${bonus}）`:'')+(first?'（今日首次答对 +20）':'')+'\n'+q.exp;
+        toast('+'+got+' 铃钱');
+      }else{
+        st.streak=0;b.classList.add('no');box.children[q.ans].classList.add('ok');
+        msg=`再想想～正确答案：${q.right}\n${q.exp}`;
+      }
+      fb.classList.toggle('ok',i===q.ans);fb.classList.toggle('no',i!==q.ans);
+      fb.textContent=msg;fb.style.whiteSpace='pre-line';fb.hidden=false;acts.hidden=false;
+      save();updateUI();
+    }},o);
+    box.append(b);
+  });
+  open(h('h2',{},'答题赚铃钱'),
+    h('p',{class:'sub'},`${S.grade}年级 · 连对 ${st.streak} 题 · 答错不扣分`),
+    chips,
+    h('div',{class:'q'},h('span',{class:'tag',style:'background:'+SUBJECTS[q.k].c},SUBJECTS[q.k].n),q.q),
+    box,fb,acts);
+}
+
+/* ---------- 商店 ---------- */
+function shop(){
+  const e=env(),l=level(),grid=h('div',{class:'shop'});
+  ITEMS.forEach(t=>{
+    let lock='';
+    if(t.season!=null&&t.season!==e.season)lock='仅限'+SEASON_NAMES[t.season]+'天';
+    else if(t.lvl>l)lock=`岛屿 Lv.${t.lvl} 解锁`;
+    const c=h('canvas',{width:120,height:120});
+    const g=c.getContext('2d');g.fillStyle=['#93d46c','#63c04c','#c8b455','#e9f2f5'][e.season];g.fillRect(0,0,120,120);
+    Scene.drawItem(g,t.id,60,60,100,{season:e.season,light:1,weather:'clear',lights:[]},0);
+    grid.append(h('button',{class:'it',disabled:!!lock,onclick:()=>{
+      if(S.bells<t.cost){toast('还差 '+(t.cost-S.bells)+' 铃钱，去答题赚吧');return}
+      let best=null,bd=1e9;
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(S.land[y][x]&&!S.items[y][x]){
+        /* 放到小屋前方/侧面：屋后(y<5)会被屋顶挡住，小人站的那格也避开 */
+        const d=(x-5)*(x-5)+(y-6)*(y-6)+(y<5?100:0)+(x===Math.round(ch.x)&&y===Math.round(ch.y)?20:0);
+        if(d<bd){bd=d;best=[x,y]}}
+      if(!best){tool=t.id;close();toast('没有空草地，先开垦再点草地放置');return}
+      S.bells-=t.cost;S.items[best[1]][best[0]]=t.id;tool=null;
+      highlight={x:best[0],y:best[1],label:t.n,until:performance.now()+6000};
+      save();close();updateUI();renderMarkers();
+      Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);
+      toast('已添加'+t.n+' ★ 就在岛上闪光处');
+    }},c,h('b',{},t.n),h('small',{},lock||t.cost+' 铃钱 · 点了直接放岛上')));
+  });
+  open(h('h2',{},'小岛商店'),
+    h('p',{class:'sub'},`你有 ${S.bells} 铃钱。点物件就会直接放到岛上空草地，闪光处就是新物品。`),
+    grid,
+    h('div',{class:'acts',style:'margin-top:12px'},h('button',{class:'alt',onclick:()=>{tool='remove';close()}},'收起物件'),h('button',{onclick:close},'完成')));
+}
+
+/* ---------- 设置 / 更多 ---------- */
+function more(){
+  const st=S.stats,rate=st.ans?Math.round(st.ok/st.ans*100)+'%':'—';
+  const sel=(id,opts,val,fn)=>{const s=h('select',{id},opts.map(([v,n])=>h('option',{value:v,selected:String(v)===String(val)},n)));s.addEventListener('change',()=>fn(s.value));return s};
+  const name=h('input',{type:'text',id:'nameIn',maxlength:'10',value:S.name});
+  name.addEventListener('input',()=>{S.name=name.value.trim()||'我的小岛';save();updateUI()});
+  let armed=false;
+  const reset=h('button',{class:'btn alt',onclick:()=>{
+    if(!armed){armed=true;reset.textContent='再点一次，清空小岛和铃钱';return}
+    S=fresh();ch.x=ch.tx=5;ch.y=ch.ty=6;tool=null;lastLv=1;save();close();toast('已重新开始');
+  }},'重新开始');
+  open(h('h2',{},'更多'),
+    h('p',{class:'sub'},'进度保存在这台设备的浏览器里。'),
+    h('div',{class:'stats'},h('div',{},h('b',{},st.ans),h('span',{},'答题数')),h('div',{},h('b',{},rate),h('span',{},'正确率')),h('div',{},h('b',{},st.best),h('span',{},'最高连对'))),
+    h('label',{class:'f',for:'nameIn'},'小岛名字'),name,
+    h('label',{class:'f',for:'gradeSel'},'年级（题目难度）'),
+    sel('gradeSel',[1,2,3,4,5,6].map(g=>[g,g+'年级']),S.grade,v=>{S.grade=+v;save();updateUI()}),
+    h('label',{class:'f',for:'seaSel'},'预览季节（测试用，默认跟随现实）'),
+    sel('seaSel',[['real','现实时间'],[0,'春天'],[1,'夏天'],[2,'秋天'],[3,'冬天']],preview.season,v=>{preview.season=v;tick()}),
+    h('label',{class:'f',for:'phSel'},'预览时间'),
+    sel('phSel',[['real','现实时间'],['day','白天'],['dusk','黄昏'],['night','夜晚']],preview.phase,v=>{preview.phase=v;tick()}),
+    h('label',{class:'f',for:'wSel'},'预览天气'),
+    sel('wSel',[['real','现实天气规律'],['clear','晴'],['rain','下雨'],['snow','下雪']],preview.weather,v=>{preview.weather=v;tick()}),
+    h('div',{style:'height:14px'}),reset,h('div',{style:'height:8px'}),h('button',{class:'btn',onclick:close},'完成'));
+}
+
+/* ---------- 启动 ---------- */
+$('bQuiz').addEventListener('click',quiz);
+$('bShop').addEventListener('click',shop);
+$('bExp').addEventListener('click',()=>{tool=tool==='expand'?null:'expand';updateUI()});
+$('bMore').addEventListener('click',more);
+load();lastLv=level();ch.x=ch.tx=5;ch.y=ch.ty=6;
+tick();updateUI();setInterval(tick,1000);
+try{Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);var fb=document.getElementById('fallback');if(fb)fb.style.display='none'}catch(e){console.error(e)}
+requestAnimationFrame(frame);
+setInterval(()=>{try{Scene.draw(ctx,S,env(),performance.now()/1000,.05,ch,tool)}catch(e){}},500);
+})();
+
+</script>
+
+</body></html>

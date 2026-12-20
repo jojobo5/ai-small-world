@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>知识小岛 v3</title><meta name="theme-color" content="#79c9a8">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>知识小岛 v5</title><meta name="theme-color" content="#79c9a8">
 <style>
 :root{
   /* layout: one phone-width column — clock bar, square island, dock */
@@ -44,6 +44,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   background:linear-gradient(180deg,#6fcdf0,#2f9fd4);touch-action:manipulation;
   box-shadow:var(--shadow),0 18px 40px rgba(35,120,165,.28);outline:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 #fallback{position:absolute;inset:0;z-index:0;pointer-events:none}
+#markers{position:absolute;inset:0;z-index:2;pointer-events:none}
+.mk{position:absolute;transform:translate(-50%,-72%);font-size:clamp(26px,8.5vw,44px);line-height:1;filter:drop-shadow(0 2px 0 #fff) drop-shadow(0 3px 4px rgba(0,0,0,.45));animation:mkpop .45s ease}
+.mk small{display:block;text-align:center;font-size:11px;font-weight:800;color:#173b2a;background:rgba(255,255,255,.92);border-radius:999px;padding:1px 6px;margin-top:1px}
+@keyframes mkpop{0%{transform:translate(-50%,-72%) scale(.2)}60%{transform:translate(-50%,-85%) scale(1.25)}100%{transform:translate(-50%,-72%) scale(1)}}
 #c{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;touch-action:manipulation}canvas{display:block}
 #toast{z-index:2;position:absolute;left:50%;top:12px;transform:translate(-50%,-14px) scale(.94);background:rgba(18,38,34,.88);color:#fff;
   padding:8px 16px;border-radius:999px;font-size:.92rem;opacity:0;transition:.28s cubic-bezier(.2,1.4,.4,1);pointer-events:none;white-space:nowrap;
@@ -194,6 +198,7 @@ input[type=text]:focus,select:focus{border-color:color-mix(in srgb,var(--accent)
 <text x="330" y="630" text-anchor="middle" font-size="24" fill="#ffffff" font-family="sans-serif">知识小岛</text>
 </svg>
     <canvas id="c" width="660" height="660" aria-label="你的小岛" style="background:transparent"></canvas>
+    <div id="markers" aria-hidden="true"></div>
     <div id="toast" role="status"></div>
   </section>
 
@@ -539,6 +544,11 @@ function tree(c,cx,cy,s,e,t,kind){
   const w=Math.sin(t*1.3+cx*.05)*.012*s;
   c.fillStyle='#8a5a34';c.fillRect(cx-.05*s,cy-.04*s,.1*s,.34*s);c.fillStyle='rgba(255,220,180,.45)';c.fillRect(cx-.035*s,cy-.04*s,.025*s,.34*s);
   const se=e.season;
+  if(se===3&&kind!=='sakura'&&kind!=='maple'){
+    c.fillStyle='#1e7a46';[[.34,.28],[.27,.02],[.19,-.24]].forEach(p=>{c.beginPath();c.moveTo(cx-p[0]*s+w,cy+p[1]*s);c.lineTo(cx+p[0]*s+w,cy+p[1]*s);c.lineTo(cx+w,cy+(p[1]-.34)*s);c.fill()});
+    circ(c,cx+w,cy-.52*s,.05*s,'#ffd35c');circ(c,cx-.14*s+w,cy+.08*s,.035*s,'#e23b3b');circ(c,cx+.15*s+w,cy-.12*s,.035*s,'#e23b3b');
+    return;
+  }
   if(se===3){
     c.strokeStyle='#7b5230';c.lineWidth=.045*s;c.lineCap='round';
     [[0,-.05,-.2,-.3],[0,-.05,.2,-.28],[0,-.05,0,-.38],[-.1,-.2,-.26,-.22],[.1,-.18,.25,-.16]].forEach(p=>{c.beginPath();c.moveTo(cx+p[0]*s,cy+p[1]*s);c.lineTo(cx+p[2]*s+w,cy+p[3]*s);c.stroke()});
@@ -770,7 +780,7 @@ window.Scene={N,
         circ(c,px,py,2.6,se===0?'#ffb7cf':'#fff3b0');circ(c,px,py,1.1,'#f2a03d')}}
     // 物件（按行排序，小人也参与排序）
     const list=[];
-    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const id=st.items[y][x];if(id)list.push({y:y+.5,f:()=>IT[id].d(c,x*T+T/2,y*T+T/2,T,env,t)})}
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const id=st.items[y][x];if(id==='house')list.push({y:y+.5,f:()=>IT[id].d(c,x*T+T/2,y*T+T/2,T,env,t)});else if(id)list.push({y:y+.5,f:()=>{c.fillStyle='rgba(255,255,255,.85)';c.beginPath();c.ellipse(x*T+T/2,y*T+T*.78,T*.42,T*.16,0,0,7);c.fill();c.strokeStyle='rgba(23,59,42,.55)';c.lineWidth=2;c.stroke();IT[id].d(c,x*T+T/2,y*T+T/2,T*1.55,env,t)}})}
     list.push({y:ch.y+.5,f:()=>this.char(c,ch,T,t)});
     list.sort((a,b)=>a.y-b.y).forEach(o=>o.f());
     if(env.weather!=='rain')for(let i=0;i<3;i++){
@@ -876,11 +886,22 @@ const score=()=>(landCount()-9)*2+itemCount();
 function level(){const s=score();let l=0;LV.forEach((v,i)=>{if(s>=v)l=i});return l+1}
 const expandCost=()=>40+8*(landCount()-9);
 const itemById=id=>ITEMS.find(i=>i.id===id);
+const EMOJI={tree:'🌳',flower:'🌸',bush:'🌿',fence:'🪵',bench:'🪑',lamp:'💡',pond:'💧',tent:'⛺',fountain:'⛲',windmill:'🎡',sakura:'🌸',sunflower:'🌻',maple:'🍁',snowman:'⛄'};
+function renderMarkers(){
+  const box=document.getElementById('markers');if(!box)return;box.replaceChildren();
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const id=S.items[y][x];if(!id||id==='house')continue;
+    const d=document.createElement('div');d.className='mk';
+    d.style.left=((x+.5)/N*100)+'%';d.style.top=((y+.5)/N*100)+'%';
+    d.textContent=EMOJI[id]||'⭐';
+    const lab=document.createElement('small');lab.textContent=itemById(id)?itemById(id).n:id;d.append(lab);
+    box.append(d);}
+}
 let lastLv=level(),tool=null,highlight=null;
 
 /* ---------- 顶部界面 ---------- */
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)}
 function updateUI(){
+  renderMarkers();
   const e=env(),l=level();
   const bel=$('bells');
   if(updateUI._b!==undefined&&updateUI._b!==S.bells){const pill=bel.parentElement;pill.classList.remove('pop');void pill.offsetWidth;pill.classList.add('pop')}
@@ -933,7 +954,11 @@ function frame(now){
   if(highlight&&now<highlight.until){const T=660/N,cx=(highlight.x+.5)*T,cy=(highlight.y+.5)*T,r=T*(.42+.08*Math.sin(now/140));
     ctx.save();ctx.strokeStyle='#ffcf3f';ctx.lineWidth=6;ctx.shadowColor='rgba(255,180,0,.9)';ctx.shadowBlur=14;
     ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();ctx.fillStyle='#fff3b0';ctx.font='bold 28px sans-serif';ctx.textAlign='center';
-    ctx.fillText('★',cx,cy-T*.48);ctx.restore()}else highlight=null;
+    ctx.fillText('★',cx,cy-T*.48);
+    if(highlight.label){ctx.font='bold 22px sans-serif';const w=ctx.measureText(highlight.label).width+28;
+      ctx.fillStyle='rgba(20,40,32,.88)';ctx.beginPath();ctx.roundRect(cx-w/2,cy-T*1.02,w,34,17);ctx.fill();
+      ctx.fillStyle='#fff';ctx.fillText(highlight.label,cx,cy-T*1.02+24)}
+    ctx.restore()}else highlight=null;
   requestAnimationFrame(frame);
 }
 
@@ -955,7 +980,7 @@ cv.addEventListener('pointerdown',ev=>{
     if(!land||it){toast('请点空的草地');return}
     const t=itemById(tool);
     if(S.bells<t.cost){toast(`还差 ${t.cost-S.bells} 铃钱，去答题赚吧`);return}
-    S.bells-=t.cost;S.items[y][x]=tool;highlight={x,y,until:performance.now()+3500};toast('已放置'+t.n+' ★');Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);
+    S.bells-=t.cost;S.items[y][x]=tool;highlight={x,y,label:t.n,until:performance.now()+6000};toast('已放置'+t.n+' ★');Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);
   }else if(it){toast(it==='house'?(S.name+'的小屋'):itemById(it).n);}
   else if(!land){toast('点“开垦”可以扩大小岛');}
   save();updateUI();
@@ -1033,11 +1058,14 @@ function shop(){
     grid.append(h('button',{class:'it',disabled:!!lock,onclick:()=>{
       if(S.bells<t.cost){toast('还差 '+(t.cost-S.bells)+' 铃钱，去答题赚吧');return}
       let best=null,bd=1e9;
-      for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(S.land[y][x]&&!S.items[y][x]){const d=(x-5)*(x-5)+(y-5)*(y-5);if(d<bd){bd=d;best=[x,y]}}
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(S.land[y][x]&&!S.items[y][x]){
+        /* 放到小屋前方/侧面：屋后(y<5)会被屋顶挡住，小人站的那格也避开 */
+        const d=(x-5)*(x-5)+(y-6)*(y-6)+(y<5?100:0)+(x===Math.round(ch.x)&&y===Math.round(ch.y)?20:0);
+        if(d<bd){bd=d;best=[x,y]}}
       if(!best){tool=t.id;close();toast('没有空草地，先开垦再点草地放置');return}
       S.bells-=t.cost;S.items[best[1]][best[0]]=t.id;tool=null;
-      highlight={x:best[0],y:best[1],until:performance.now()+4000};
-      save();close();updateUI();
+      highlight={x:best[0],y:best[1],label:t.n,until:performance.now()+6000};
+      save();close();updateUI();renderMarkers();
       Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);
       toast('已添加'+t.n+' ★ 就在岛上闪光处');
     }},c,h('b',{},t.n),h('small',{},lock||t.cost+' 铃钱 · 点了直接放岛上')));
