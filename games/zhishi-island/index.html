@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>知识小岛</title>
+<meta name="claude:search" content="一款动物森友会风格的小学生学习游戏。答对语文、数学、英语、科学、品德、美术音乐体育题可以赚铃钱，用来开垦小岛、种树种花、建造装饰。岛上的季节、昼夜和天气跟现实时间同步。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="style.css">
+
+<main class="app">
+  <header class="top">
+    <div class="when">
+      <span class="chip" id="season">春天</span>
+      <div><b id="date"></b><span id="clock">--:--</span></div>
+    </div>
+    <div class="bells"><span id="bells">0</span>铃钱</div>
+  </header>
+
+  <section class="stage">
+    <canvas id="c" aria-label="你的小岛"></canvas>
+    <div id="toast" role="status"></div>
+  </section>
+
+  <div class="status">
+    <span class="nm" id="nm"></span>
+    <span id="lvl">Lv.1</span>
+    <div class="bar"><i id="prog"></i></div>
+  </div>
+
+  <div class="tool" id="tool" hidden><span id="toolTxt"></span><button id="toolDone">完成</button></div>
+
+  <nav class="dock">
+    <button class="main" id="bQuiz">答题</button>
+    <button id="bShop">商店</button>
+    <button id="bExp">开垦</button>
+    <button id="bMore">更多</button>
+  </nav>
+</main>
+
+<div id="sheet" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+
+<script src="questions.js"></script>
+<script src="draw.js"></script>
+<script src="game.js"></script>
+
+</body></html>
