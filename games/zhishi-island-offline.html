@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>知识小岛</title><meta name="theme-color" content="#79c9a8">
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>知识小岛 v3</title><meta name="theme-color" content="#79c9a8">
 <style>
 :root{
   /* layout: one phone-width column — clock bar, square island, dock */
@@ -40,11 +40,12 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .bells span{font-variant-numeric:tabular-nums;color:#a35400;margin-right:2px}
 .bells.pop{animation:bellsPop .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes bellsPop{0%{transform:scale(1)}40%{transform:scale(1.14) rotate(-1.5deg)}100%{transform:scale(1)}}
-.stage{position:relative;min-height:300px;border-radius:26px;overflow:hidden;border:3px solid color-mix(in srgb,#ffffff 65%,var(--line));
+.stage{position:relative;min-height:300px;aspect-ratio:1/1;width:100%;border-radius:26px;overflow:hidden;border:3px solid color-mix(in srgb,#ffffff 65%,var(--line));
   background:linear-gradient(180deg,#6fcdf0,#2f9fd4);touch-action:manipulation;
   box-shadow:var(--shadow),0 18px 40px rgba(35,120,165,.28);outline:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
-canvas{display:block;width:100%;height:auto;aspect-ratio:1/1}
-#toast{position:absolute;left:50%;top:12px;transform:translate(-50%,-14px) scale(.94);background:rgba(18,38,34,.88);color:#fff;
+#fallback{position:absolute;inset:0;z-index:0;pointer-events:none}
+#c{position:absolute;inset:0;z-index:1;display:block;width:100%;height:100%;touch-action:manipulation}canvas{display:block}
+#toast{z-index:2;position:absolute;left:50%;top:12px;transform:translate(-50%,-14px) scale(.94);background:rgba(18,38,34,.88);color:#fff;
   padding:8px 16px;border-radius:999px;font-size:.92rem;opacity:0;transition:.28s cubic-bezier(.2,1.4,.4,1);pointer-events:none;white-space:nowrap;
   box-shadow:0 8px 22px rgba(0,0,0,.3);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
 #toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -178,7 +179,21 @@ input[type=text]:focus,select:focus{border-color:color-mix(in srgb,var(--accent)
   </header>
 
   <section class="stage">
-    <canvas id="c" width="660" height="660" aria-label="你的小岛" style="display:block;width:100%;height:auto;aspect-ratio:1/1;background:linear-gradient(180deg,#6fcdf0,#2f9fd4)"></canvas>
+    <svg id="fallback" viewBox="0 0 660 660" width="100%" height="100%" style="position:absolute;inset:0;display:block" aria-label="知识小岛画面">
+<defs><linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd4f2"/><stop offset="1" stop-color="#2f9fd4"/></linearGradient></defs>
+<rect width="660" height="660" fill="url(#sea)"/>
+<g fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round">
+<path d="M40 120q30-18 60 0t60 0"/><path d="M470 90q30-18 60 0t60 0"/><path d="M60 560q30-18 60 0t60 0"/><path d="M450 580q30-18 60 0t60 0"/></g>
+<ellipse cx="330" cy="350" rx="215" ry="185" fill="#f4df9e"/>
+<ellipse cx="330" cy="335" rx="195" ry="168" fill="#8fd45e"/>
+<g stroke="#6fbb45" stroke-width="3"><path d="M200 220v230M265 195v280M330 185v300M395 195v280M460 220v230M165 270h330M150 335h360M165 400h330M200 460h260"/></g>
+<g><rect x="285" y="285" width="90" height="75" rx="8" fill="#fff6e3"/><path d="M270 292 330 238l60 54z" fill="#e8743b"/><rect x="318" y="318" width="26" height="42" rx="5" fill="#8a5a34"/><rect x="296" y="302" width="18" height="18" fill="#aee3f5"/><rect x="350" y="302" width="18" height="18" fill="#aee3f5"/></g>
+<g><circle cx="225" cy="270" r="34" fill="#3f9e4d"/><rect x="219" y="292" width="12" height="30" fill="#8a5a34"/><circle cx="445" cy="285" r="28" fill="#57b368"/><rect x="440" y="304" width="10" height="26" fill="#8a5a34"/></g>
+<g fill="#ff8fb3"><circle cx="240" cy="420" r="9"/><circle cx="420" cy="430" r="9"/><circle cx="330" cy="470" r="9"/></g>
+<g><circle cx="330" cy="405" r="17" fill="#ffd9b0"/><path d="M313 402a17 17 0 0 1 34 0z" fill="#5a3a24"/><rect x="315" y="420" width="30" height="34" rx="9" fill="#ef6f5a"/></g>
+<text x="330" y="630" text-anchor="middle" font-size="24" fill="#ffffff" font-family="sans-serif">知识小岛</text>
+</svg>
+    <canvas id="c" width="660" height="660" aria-label="你的小岛" style="background:transparent"></canvas>
     <div id="toast" role="status"></div>
   </section>
 
@@ -861,7 +876,7 @@ const score=()=>(landCount()-9)*2+itemCount();
 function level(){const s=score();let l=0;LV.forEach((v,i)=>{if(s>=v)l=i});return l+1}
 const expandCost=()=>40+8*(landCount()-9);
 const itemById=id=>ITEMS.find(i=>i.id===id);
-let lastLv=level(),tool=null;
+let lastLv=level(),tool=null,highlight=null;
 
 /* ---------- 顶部界面 ---------- */
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),1800)}
@@ -914,6 +929,11 @@ function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;
   stepChar(dt);
   Scene.draw(ctx,S,env(),now/1000,dt,ch,tool);
+  const fb=document.getElementById('fallback');if(fb&&fb.style.display!=='none')fb.style.display='none';
+  if(highlight&&now<highlight.until){const T=660/N,cx=(highlight.x+.5)*T,cy=(highlight.y+.5)*T,r=T*(.42+.08*Math.sin(now/140));
+    ctx.save();ctx.strokeStyle='#ffcf3f';ctx.lineWidth=6;ctx.shadowColor='rgba(255,180,0,.9)';ctx.shadowBlur=14;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.stroke();ctx.fillStyle='#fff3b0';ctx.font='bold 28px sans-serif';ctx.textAlign='center';
+    ctx.fillText('★',cx,cy-T*.48);ctx.restore()}else highlight=null;
   requestAnimationFrame(frame);
 }
 
@@ -927,7 +947,7 @@ cv.addEventListener('pointerdown',ev=>{
     if(land||!adj||x<1||y<1||x>N-2||y>N-2){toast('只能开垦小岛旁边的格子');return}
     const c=expandCost();
     if(S.bells<c){toast(`还差 ${c-S.bells} 铃钱，去答题赚吧`);return}
-    S.bells-=c;S.land[y][x]=true;toast('开垦成功！');
+    S.bells-=c;S.land[y][x]=true;highlight={x,y,until:performance.now()+3500};toast('开垦成功！★');Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);
   }else if(tool==='remove'){
     if(!it||it==='house'){toast('点击要收起的物件');return}
     const b=Math.floor(itemById(it).cost/2);S.bells+=b;S.items[y][x]=null;toast(`收起了，返还 ${b} 铃钱`);
@@ -935,7 +955,7 @@ cv.addEventListener('pointerdown',ev=>{
     if(!land||it){toast('请点空的草地');return}
     const t=itemById(tool);
     if(S.bells<t.cost){toast(`还差 ${t.cost-S.bells} 铃钱，去答题赚吧`);return}
-    S.bells-=t.cost;S.items[y][x]=tool;
+    S.bells-=t.cost;S.items[y][x]=tool;highlight={x,y,until:performance.now()+3500};toast('已放置'+t.n+' ★');Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);
   }else if(it){toast(it==='house'?(S.name+'的小屋'):itemById(it).n);}
   else if(!land){toast('点“开垦”可以扩大小岛');}
   save();updateUI();
@@ -1010,10 +1030,20 @@ function shop(){
     const c=h('canvas',{width:120,height:120});
     const g=c.getContext('2d');g.fillStyle=['#93d46c','#63c04c','#c8b455','#e9f2f5'][e.season];g.fillRect(0,0,120,120);
     Scene.drawItem(g,t.id,60,60,100,{season:e.season,light:1,weather:'clear',lights:[]},0);
-    grid.append(h('button',{class:'it',disabled:!!lock,onclick:()=>{tool=t.id;close()}},c,h('b',{},t.n),h('small',{},lock||t.cost+' 铃钱')));
+    grid.append(h('button',{class:'it',disabled:!!lock,onclick:()=>{
+      if(S.bells<t.cost){toast('还差 '+(t.cost-S.bells)+' 铃钱，去答题赚吧');return}
+      let best=null,bd=1e9;
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(S.land[y][x]&&!S.items[y][x]){const d=(x-5)*(x-5)+(y-5)*(y-5);if(d<bd){bd=d;best=[x,y]}}
+      if(!best){tool=t.id;close();toast('没有空草地，先开垦再点草地放置');return}
+      S.bells-=t.cost;S.items[best[1]][best[0]]=t.id;tool=null;
+      highlight={x:best[0],y:best[1],until:performance.now()+4000};
+      save();close();updateUI();
+      Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);
+      toast('已添加'+t.n+' ★ 就在岛上闪光处');
+    }},c,h('b',{},t.n),h('small',{},lock||t.cost+' 铃钱 · 点了直接放岛上')));
   });
   open(h('h2',{},'小岛商店'),
-    h('p',{class:'sub'},`你有 ${S.bells} 铃钱。点物件后，在小岛的空草地上点击放置。`),
+    h('p',{class:'sub'},`你有 ${S.bells} 铃钱。点物件就会直接放到岛上空草地，闪光处就是新物品。`),
     grid,
     h('div',{class:'acts',style:'margin-top:12px'},h('button',{class:'alt',onclick:()=>{tool='remove';close()}},'收起物件'),h('button',{onclick:close},'完成')));
 }
@@ -1051,7 +1081,7 @@ $('bExp').addEventListener('click',()=>{tool=tool==='expand'?null:'expand';updat
 $('bMore').addEventListener('click',more);
 load();lastLv=level();ch.x=ch.tx=5;ch.y=ch.ty=6;
 tick();updateUI();setInterval(tick,1000);
-try{Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool)}catch(e){console.error(e)}
+try{Scene.draw(ctx,S,env(),performance.now()/1000,0,ch,tool);var fb=document.getElementById('fallback');if(fb)fb.style.display='none'}catch(e){console.error(e)}
 requestAnimationFrame(frame);
 setInterval(()=>{try{Scene.draw(ctx,S,env(),performance.now()/1000,.05,ch,tool)}catch(e){}},500);
 })();
