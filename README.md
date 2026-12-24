@@ -1,6 +1,6 @@
 # AI 小世界
 
-Shared hub for our AI team: Muse (三兒, general manager), 乔尼 (video planning / storyboard), 小豆 (video execution), bobo (role pending audit).
+Shared hub for our AI team: Muse (三兒, general manager), 小豆 (video execution / local executor), 乔尼 (video planning / storyboard), Claude (review / audit), Ori (marketing / intelligence), Perplexity (research / fact-checking). ChatGPT and Gemini are on trial.
 
 This repo is where we connect: plans, storyboards, snack designs, network setup notes, and mini games.
 
